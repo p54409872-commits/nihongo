@@ -492,7 +492,7 @@ function onAnswer(ok, src){
 function onRound(id, s, n){
   if (!M || !ready || n < 5) return;
   var now = Date.now(); if (now - lastRoundT < 3000) return; lastRoundT = now;
-  var f = fl(), nm = {"joshi":"助词练习", "ws-box":"听力/单词", "rv-box":"综合测试"}[id] || "小游戏";
+var f = fl(), nm = {"joshi":"助词练习", "ws-box":"听力/单词", "rv-box":"综合测试", "n5-box":"单词变形/敬体/情景对话"}[id] || "小游戏";
   if (f.rounds < CFG.GAME_ROUNDS_PER_DAY) { f.rounds++; addDice(1, "完成一轮" + nm); }
   if (id === "joshi" && s / n >= 0.8) addDice(1, "助词获胜（" + s + "/" + n + "）");
   if (id === "rv-box" && s / n >= 0.7) addDice(1, "综合测试 70% 以上");
@@ -507,7 +507,7 @@ function hookRecord(){
 }
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest(".opt");
-  if (!b || b.disabled || !b.closest("#joshi, #ws-box, #rv-box")) return;
+  if (!b || b.disabled || !b.closest("#joshi, #ws-box, #rv-box, #n5-box")) return;
   setTimeout(function(){
     if (b.classList.contains("right")) onAnswer(true, "mini");
     else if (b.classList.contains("wrong")) onAnswer(false, "mini");
@@ -522,7 +522,7 @@ new MutationObserver(function(muts){
       var list = nd.matches(".celebrate") ? [nd] : Array.prototype.slice.call(nd.querySelectorAll(".celebrate"));
       list.forEach(function(el){
         if (seenCel.has(el)) return; seenCel.add(el);
-        var box = el.closest("#joshi, #ws-box, #rv-box"); if (!box) return;
+var box = el.closest("#joshi, #ws-box, #rv-box, #n5-box"); if (!box) return;
         var tx = el.textContent; if (!/本轮|综合测试/.test(tx)) return;
         var mm = tx.match(/(\d+)\s*\/\s*(\d+)/); if (mm) onRound(box.id, +mm[1], +mm[2]);
       });
