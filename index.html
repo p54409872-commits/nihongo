@@ -30,6 +30,7 @@ window.dispatchEvent(new Event("fb-ready"));
 :root{--bg:#f6f5f1;--card:#fff;--ink:#222;--muted:#777;--line:#e4e1d8;--accent:#0f6e56;--accent-bg:#e1f5ee;--ng:#a32d2d;--ng-bg:#fcebeb;--warn-bg:#faeeda;--warn:#854f0b;--gold-bg:#fff4d6;--gold:#7a5300;--pink:#993556;--pink-bg:#fbeaf0;--blue:#185fa5;--blue-bg:#e6f1fb}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","PingFang SC","Noto Sans JP","Microsoft YaHei",sans-serif;line-height:1.7}
+
 .wrap{max-width:760px;margin:0 auto;padding:24px 16px 60px}
 h1{font-size:22px;margin:0 0 6px;color:var(--pink)}
 h3{font-size:16px;margin:18px 0 8px}
@@ -62,6 +63,7 @@ input[type=text],input[type=password]{flex:1;min-width:0;font-size:20px;padding:
 .btn{padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px}
 .btn.main{background:var(--accent);color:#fff;border-color:var(--accent)}
 button:disabled{opacity:.5;cursor:default}
+
 .mini{padding:2px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;margin-left:6px}
 .link{background:none;border:none;color:var(--accent);cursor:pointer;font-size:14px;padding:0;margin-top:10px;text-decoration:underline}
 .hint{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:8px}
@@ -94,6 +96,7 @@ tr.cur td{background:var(--accent-bg)}
 .unit.sel{border-color:var(--accent);background:var(--accent-bg)}
 .unit.lock{opacity:.5;cursor:default}
 .unit .ur{text-align:right;white-space:nowrap}
+
 .lv{font-size:12px;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:0 8px;margin-left:4px}
 .mrow{display:grid;grid-template-columns:96px 1fr 72px 92px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
 .mbar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
@@ -126,6 +129,7 @@ tr.cur td{background:var(--accent-bg)}
 .whobtn{display:block;width:100%;padding:18px;font-size:22px;font-weight:bold;border-radius:14px;margin:12px 0;background:#fff;cursor:pointer;border:2px solid var(--line)}
 .whobtn.w0{border-color:var(--pink);color:var(--pink);background:var(--pink-bg)}
 .whobtn.w1{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+
 details summary{cursor:pointer;font-weight:bold}
 @media (max-width:520px){.mrow{grid-template-columns:80px 1fr 64px;}.mrow>div:last-child{display:none}}
 </style>
@@ -158,6 +162,7 @@ details summary{cursor:pointer;font-weight:bold}
 <script src="ai.js?v=19"></script>
 <script src="pin.js?v=14"></script>
 <script src="cityinfo.js?v=14"></script>
+
 <script src="shuffle.js?v=14"></script>
 <script src="more.js?v=14"></script>
 <script src="game.js?v=14"></script>
@@ -175,9 +180,9 @@ details summary{cursor:pointer;font-weight:bold}
 <script src="listen.js?v=50"></script>
 <script src="review.js?v=50"></script>
 <script src="mixfix.js?v=50"></script>
-<!-- 大富翁：每个文件只能出现一次！以后改了代码只改这里的版本号，不要再加一行 -->
+<!-- 大富翁：每个文件只能出现一次！以后改了哪个文件，只把那一行的版本号加 1，不要再加新的一行 -->
 <script src="mono.js?v=60"></script>
-<script src="mono-map.js?v=60"></script>
+<script src="mono-map.js?v=61"></script>
 <script src="mono-en.js?v=60"></script>
 <script src="travel-toggle.js?v=51"></script>
 <script src="explain2.js?v=50"></script>
