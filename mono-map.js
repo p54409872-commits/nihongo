@@ -1,4 +1,4 @@
-// mono-map.js — 大富翁世界地图 + 局部放大：两个人的位置、走过的路线、谁领先
+// mono-map.js — 大富翁世界地图 + 局部放大（可折叠）：两个人的位置、走过的路线、谁领先
 // 坐标都在 mono.js 里（城市、特殊格都有真实经纬度），这里只负责画
 // 需要 mono.js 里的 window.MONO，以及 index.html 已加载的 d3、topojson
 (function(){
@@ -74,6 +74,8 @@ var HEX = ["#993556", "#185fa5"];   // yueyue 粉、姐姐蓝（和 PK 一样）
 var GRAY_OCEAN = "#a3a3a3", GRAY_LAND = "#b3b3b3", GRAY_COUNTRY = "#949494", GRAY_CITY = "#555";
 var ZR_LEVELS = [["近", 7], ["中", 16], ["远", 32]];   // 放大图半径（度）
 var ZW = null, ZR = 16;                               // 放大图看谁、多远
+var ZOPEN = false;                                    // 放大图展开没有（记在这台设备上，默认收起）
+try { ZOPEN = localStorage.getItem("jp-mono-zoom") === "1"; } catch(e){}
 var world = null, loading = false, keys = {}, CENT = {};
 
 function st(){ return window.MONO ? window.MONO.st() : null; }
@@ -94,9 +96,9 @@ function points(s){
   }
   return pts;
 }
+
 function where(s, pos){
   var b = s.B[pos];
-
   if (!b || b.t === "sp") return "";
   var c = s.C[b.c];
   return c && CONT[c.id] ? CONT[c.id] + " · " : "";
@@ -127,9 +129,9 @@ function centroidOf(f){
 }
 // 放大图看谁
 function zoomTarget(s, pts){
+
   var who = (ZW === s.other && s.O) ? s.other : s.me;
   var P = who === s.me ? s.M : s.O;
-
   return {who:who, P:P, c:pts[P.pos]};
 }
 
@@ -160,8 +162,8 @@ function race(s){
     msg = "🏃 " + h(nameOf(lead)) + " 领先 " + gap + " 格（大约 " + Math.ceil(gap / 7) + " 次骰子）";
   }
   return rows + '<div class="pkmsg">' + msg + '</div>';
-}
 
+}
 
 // 路线：灰虚线（整条）+ 淡色（绕完的圈）+ 粗线（这一圈走过的路，走得远的先画、画粗）
 function routeSvg(s, pts, d, wBig, wSmall){
@@ -193,9 +195,9 @@ function playersSvg(s, pts, proj, withLabel){
       var lx = x[3] === "start" ? cx + 17 : cx - 17;
       out += '<text x="' + f1(lx) + '" y="' + f1(cy + 5) + '" text-anchor="' + x[3] + '" font-size="14" font-weight="bold" fill="' + c +
         '" stroke="#fff" stroke-width="3.5" paint-order="stroke">' + h(s.tileName(P.pos)) + '</text>';
+
     }
   });
-
   return out;
 }
 
@@ -226,9 +228,9 @@ function worldSvg(s, pts, z){
     });
   }
   // 赤道
+
   out += '<path d="' + d({type:"LineString", coordinates:[[-180,0],[-90,0],[0,0],[90,0],[180,0]]}) + '" fill="none" stroke="#b8c9d8" stroke-width="0.9" stroke-dasharray="6 4"/>';
   out += text("赤道", [-120, 0], 10, GRAY_OCEAN, 'dy="-4"');
-
   // 大洋、大洲名字（浅灰）
   SEAS.forEach(function(x){ out += text(x[0], x[1], x[2], GRAY_OCEAN, 'font-style="italic" letter-spacing="' + (x[2] > 14 ? 6 : 2) + '"'); });
   LANDS.forEach(function(x){ out += text(x[0], x[1], 15, GRAY_LAND, 'font-weight="bold" letter-spacing="3"'); });
@@ -251,17 +253,17 @@ function worldSvg(s, pts, z){
   // 起点
   var sp = proj(s.ll(0));
   out += '<text x="' + f1(sp[0] + 8) + '" y="' + f1(sp[1] - 8) + '" font-size="18">🏁</text>';
-  // 放大图看的范围（虚线圈）
-  out += '<path d="' + d(d3.geoCircle().center(z.c).radius(ZR)()) + '" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  // 放大图展开时：画出放大的范围（虚线圈）
+  if (ZOPEN) out += '<path d="' + d(d3.geoCircle().center(z.c).radius(ZR)()) + '" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="5 4"/>';
   // 两个人
   out += playersSvg(s, pts, proj, true);
   return out + '</svg>';
 }
 
 // ===== 局部放大图 =====
+
 function zoomSvg(s, pts, z){
   var W = 960, H = 440, R = ZR, c = z.c;
-
   var proj = d3.geoAzimuthalEqualArea().rotate([-c[0], -c[1]]).clipAngle(Math.min(90, R * 3))
     .fitExtent([[0, 0], [W, H]], d3.geoCircle().center(c).radius(R)());
   var path = d3.geoPath(proj);
@@ -292,9 +294,9 @@ function zoomSvg(s, pts, z){
   var countryLabels = [];
   if (world) {
     var byIso = {};
+
     s.C.forEach(function(cc, ci){ if (ISO[cc.id]) byIso[ISO[cc.id]] = ci; });
     world.features.forEach(function(f){
-
       var ci = byIso[f.id], dd = d(f);
       if (!dd) return;
       base += '<path d="' + dd + '" fill="' + (ci != null ? "#e3d9bf" : "#f4f1ea") + '" stroke="#b9b3a5" stroke-width="0.7"/>';
@@ -325,9 +327,9 @@ function zoomSvg(s, pts, z){
       var ow = s.owner(b.c);
       dots += '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + (ow ? 6.5 : 5) + '" fill="' + (ow ? col(ow) : "#fff") + '" stroke="#444" stroke-width="1.2"/>';
     } else {
+
       dots += '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="3.2" fill="#8a8a8a" stroke="#fff" stroke-width="1"/>';
     }
-
     var txt = tileShort(s, i), size = b.t === "city" ? 13 : 14, lx = p[0] + (b.t === "sp" ? 13 : 9), ly = p[1] + 5;
     var who = isMe || isOt;
     if (who || fits(lx, ly, txt, size, "start")) {
@@ -359,45 +361,54 @@ function zoomSvg(s, pts, z){
   var km = Math.round(R * 2 * 111 / 100) * 100;
   var scale = '<text x="12" y="' + (H - 12) + '" font-size="13" fill="#777" stroke="#fff" stroke-width="3" paint-order="stroke">画面上下约 ' + km.toLocaleString() + ' 公里</text>';
 
-  return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:10px">' +
 
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:10px">' +
     base + bg + routeSvg(s, pts, d, 7, 4) + dots + fg + playersSvg(s, pts, function(ll){ return at(ll); }, false) + scale + '</svg>';
 }
 
-// 放大图上面的按钮：看谁、多远
+// 放大图的开关和按钮：收起时只有一行，展开后才有「看谁」「远近」和放大图
 function zoomBar(s, z){
+  if (!ZOPEN) {
+    return '<div style="margin-top:10px"><button class="mini" data-mzt="1" style="margin-left:0">🔍 放大看所在位置 ▾</button></div>';
+  }
   function btn(attr, val, txt, on){
     return '<button class="mini" ' + attr + '="' + h(val) + '" style="' + (on ? 'background:var(--accent-bg);border-color:var(--accent);font-weight:bold' : '') + '">' + h(txt) + '</button>';
   }
   var who = [[s.me, s.M], [s.other, s.O]].filter(function(x){ return x[1]; })
     .map(function(x){ return btn("data-mzw", x[0], nameOf(x[0]), z.who === x[0]); }).join("");
   var lv = ZR_LEVELS.map(function(x){ return btn("data-mzr", x[1], x[0], ZR === x[1]); }).join("");
-  return '<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">' +
-    '<b>🔍 放大看</b><span class="muted">看谁：</span>' + who + '<span class="muted" style="margin-left:8px">远近：</span>' + lv + '</div>' +
+  return '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">' +
+    '<button class="mini" data-mzt="1" style="margin-left:0">🔍 收起放大图 ▴</button>' +
+    '<span class="muted" style="margin-left:6px">看谁：</span>' + who +
+    '<span class="muted" style="margin-left:6px">远近：</span>' + lv + '</div>' +
     '<div class="muted" style="margin-top:4px">' + h(nameOf(z.who)) + ' 现在在 ' + where(s, z.P.pos) + h(s.tileName(z.P.pos)) + '（世界地图上虚线圈的范围）</div>';
 }
 
 function keyOf(s){
   var own = s.C.map(function(_, ci){ return s.owner(ci) || "-"; }).join(",");
-  return [s.M.pos, s.M.laps, s.M.dice, s.O ? s.O.pos : "", s.O ? s.O.laps : "", s.O ? s.O.dice : "", own, !!world, s.me, ZW, ZR].join("|");
+  return [s.M.pos, s.M.laps, s.M.dice, s.O ? s.O.pos : "", s.O ? s.O.laps : "", s.O ? s.O.dice : "", own, !!world, s.me, ZW, ZR, ZOPEN].join("|");
 }
 function paint(el, s, title){
   var k = keyOf(s);
   if (keys[el.id] === k && el.innerHTML) return;
   keys[el.id] = k;
   var pts = points(s), z = zoomTarget(s, pts);
+
   el.innerHTML = (title ? '<h3 style="margin-top:0">🗺️ 环游世界大富翁</h3>' : '') + race(s) + worldSvg(s, pts, z) +
-    zoomBar(s, z) + zoomSvg(s, pts, z) +
+    zoomBar(s, z) + (ZOPEN ? zoomSvg(s, pts, z) : '') +
     '<div class="muted" style="margin-top:6px">粗线＝这一圈走过的路，淡色线＝已经绕完的圈，灰虚线＝整条路线；' +
     '深色国家＝棋盘上的国家，染色＝已被买下（颜色＝主人）；黄圈图标＝机会、命运、机场、监狱等所在的真实地点；🏁＝起点（东京出发）。</div>';
 }
 
-// 点「看谁」「远近」按钮
-
+// 点「放大看／收起」「看谁」「远近」按钮
 document.addEventListener("click", function(e){
-  var b = e.target.closest && e.target.closest("[data-mzw],[data-mzr]");
+  var b = e.target.closest && e.target.closest("[data-mzt],[data-mzw],[data-mzr]");
   if (!b) return;
   e.preventDefault(); e.stopPropagation();
+  if (b.hasAttribute("data-mzt")) {
+    ZOPEN = !ZOPEN;
+    try { localStorage.setItem("jp-mono-zoom", ZOPEN ? "1" : "0"); } catch(err){}
+  }
   if (b.hasAttribute("data-mzw")) ZW = b.getAttribute("data-mzw");
   if (b.hasAttribute("data-mzr")) ZR = +b.getAttribute("data-mzr");
   keys = {};
@@ -415,6 +426,7 @@ function tick(){
     m.classList.remove("hidden");
     if (m.style.display === "none") m.style.display = "";
     paint(m, s, true);
+
   }
   var strip = document.getElementById("mono-strip");
   if (strip) {
