@@ -428,7 +428,7 @@ document.addEventListener("click", function(e){
 });
 function finishRound(title, score, n, again, menu){
   panel().innerHTML = '<div class="celebrate" style="text-align:center;font-size:18px"><div style="font-size:34px">' +
-    (score / n >= 0.9 ? "⭐⭐⭐" : score / n >= 0.7 ? "⭐⭐" : score / n >= 0.5 ? "⭐" : "💪") + '</div>' + title + '：' + score + ' / ' + n + '</div>' +
+    (score / n >= 0.9 ? "⭐⭐⭐" : score / n >= 0.7 ? "⭐⭐" : score / n >= 0.5 ? "⭐" : "💪") + '</div>' + title + ' 本轮 ' + score + ' / ' + n + '</div>' +
     '<div class="btns"><button class="btn main" id="n5-again">再来一轮</button><button class="btn" id="n5-menu">返回</button><button class="btn" id="n5-close">关闭</button></div>';
   bind({"n5-again":again, "n5-menu":menu, "n5-close":closePanel});
 }
@@ -643,7 +643,7 @@ function talkEnd(){
   if (st.talk.best[t.id] == null || p > st.talk.best[t.id]) st.talk.best[t.id] = p;
   persist(st);
   var lines = t.lines.map(function(L){ return [L[0], fullLine(L)]; });
-  panel().innerHTML = '<div class="celebrate" style="text-align:center;font-size:18px">💬 ' + esc(t.scene) + '：' + TK.ok + ' / ' + TK.n + '</div>' +
+  panel().innerHTML = '<div class="celebrate" style="text-align:center;font-size:18px">💬 ' + esc(t.scene) + ' 本轮 ' + TK.ok + ' / ' + TK.n + '</div>' +
     '<div class="btns"><button class="btn main" id="t-play">🔊 朗读整段对话</button></div>' +
     t.lines.map(function(L){
       return '<div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:' + (L[0] === "我" ? 'var(--blue-bg)' : '#f7f6f2') + '">' +
