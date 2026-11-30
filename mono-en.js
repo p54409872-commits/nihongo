@@ -7,10 +7,11 @@ var CT = {
   "瑞士":"Switzerland","法国":"France","英国":"the United Kingdom","西班牙":"Spain","意大利":"Italy","巴西":"Brazil",
   "墨西哥":"Mexico","美国":"the United States","加拿大":"Canada","越南":"Vietnam","泰国":"Thailand","新加坡":"Singapore",
   "新西兰":"New Zealand","阿联酋":"the United Arab Emirates","埃及":"Egypt","肯尼亚":"Kenya","南非":"South Africa",
-  "尼日利亚":"Nigeria","希腊":"Greece","瑞典":"Sweden","阿根廷":"Argentina","智利":"Chile"
+  "尼日利亚":"Nigeria","希腊":"Greece","瑞典":"Sweden","阿根廷":"Argentina","智利":"Chile",
+  "约旦":"Jordan","罗马尼亚":"Romania","丹麦":"Denmark","葡萄牙":"Portugal"
 };
 
-// 地点：[英语名, 所属国家, 介绍的英语翻译, 介绍的日语翻译]
+// 地点：[英语名, 所属国家（海洋、海峡等留空）, 介绍的英语翻译, 介绍的日语翻译]
 var PL = {
 "东京":["Tokyo","日本","Tokyo is the capital of Japan and one of the largest cities in the world. Shibuya Crossing and Tokyo Tower are famous.","日本の首都で、世界でいちばん大きい都市の一つです。渋谷の交差点と東京タワーが有名です。"],
 "大阪":["Osaka","日本","Osaka is called \"Japan's kitchen.\" Takoyaki and okonomiyaki are its famous foods.","「天下の台所」と呼ばれています。たこ焼きとお好み焼きが有名です。"],
@@ -29,8 +30,8 @@ var PL = {
 "日惹":["Yogyakarta","印度尼西亚","Near Yogyakarta is Borobudur, the largest Buddhist temple in the world.","近くに世界でいちばん大きい仏教の遺跡、ボロブドゥールがあります。"],
 "万隆":["Bandung","印度尼西亚","Bandung is a cool highland city surrounded by volcanoes.","すずしい高原の町で、まわりにいくつも火山があります。"],
 "堪培拉":["Canberra","澳大利亚","Canberra was planned and built to be the capital. It lies between Sydney and Melbourne.","首都にするために計画して作られた町です。シドニーとメルボルンの間にあります。"],
-"悉尼":["Sydney","澳大利亚","Sydney is Australia's largest city, with the Opera House and the Harbour Bridge.","オーストラリアでいちばん大きい町です。オペラハウスとハーバーブリッジがあります。"],
 
+"悉尼":["Sydney","澳大利亚","Sydney is Australia's largest city, with the Opera House and the Harbour Bridge.","オーストラリアでいちばん大きい町です。オペラハウスとハーバーブリッジがあります。"],
 "墨尔本":["Melbourne","澳大利亚","Melbourne is a city of coffee and trams. It is often called one of the most livable cities.","コーヒーと路面電車の町です。住みやすい町としてよく選ばれます。"],
 "凯恩斯":["Cairns","澳大利亚","Cairns is the starting point for diving on the Great Barrier Reef, full of colorful fish.","グレートバリアリーフでダイビングをするときの出発地です。海にはカラフルな魚がたくさんいます。"],
 "新德里":["New Delhi","印度","New Delhi is the capital of India. It has India Gate and the Red Fort.","インドの首都です。インド門とレッド・フォートがあります。"],
@@ -48,7 +49,7 @@ var PL = {
 "莫斯科":["Moscow","俄罗斯","Moscow is the capital of Russia. It has Red Square and the Kremlin, and winters are very cold.","ロシアの首都です。赤の広場とクレムリンがあり、冬はとても寒いです。"],
 "圣彼得堡":["Saint Petersburg","俄罗斯","Saint Petersburg has the Hermitage Museum. In summer there are \"white nights\" when it never gets dark.","エルミタージュ美術館があります。夏は暗くならない「白夜」があります。"],
 "喀山":["Kazan","俄罗斯","Kazan is where Russian culture and Tatar culture meet.","ロシアの文化とタタールの文化がまじわる町です。"],
-"符拉迪沃斯托克":["Vladivostok","俄罗斯","Vladivostok is the end of the Trans-Siberian Railway, and it is very close to Japan.","シベリア鉄道の終点で、日本にとても近いです。"],
+"叶卡捷琳堡":["Yekaterinburg","俄罗斯","Yekaterinburg lies at the foot of the Ural Mountains. Outside the city there is a monument on the border between Europe and Asia, where you can stand with one foot on each continent.","ウラル山脈のふもとの町です。町の外にヨーロッパとアジアの境目の記念碑があり、片足ずつ二つの大陸に立てます。"],
 "柏林":["Berlin","德国","Berlin is the capital of Germany. It has the Brandenburg Gate and remains of the Berlin Wall.","ドイツの首都です。ブランデンブルク門とベルリンの壁の跡があります。"],
 "慕尼黑":["Munich","德国","Munich holds Oktoberfest every autumn and is the home of BMW.","毎年秋にビール祭りがあり、BMWのふるさとでもあります。"],
 "法兰克福":["Frankfurt","德国","Frankfurt is Germany's financial center. The European Central Bank is here.","ドイツの金融の中心で、ヨーロッパ中央銀行があります。"],
@@ -62,8 +63,8 @@ var PL = {
 "日内瓦":["Geneva","瑞士","Geneva has a giant fountain on its lake and the UN's European headquarters.","湖に大きな噴水があり、国連のヨーロッパ本部もあります。"],
 "采尔马特":["Zermatt","瑞士","Zermatt is a ski town below the Matterhorn. Gasoline cars are not allowed.","マッターホルンのふもとのスキーの町です。ガソリン車は走れません。"],
 "巴黎":["Paris","法国","Paris is the capital of France, with the Eiffel Tower and the Louvre.","フランスの首都で、エッフェル塔とルーブル美術館があります。"],
-"尼斯":["Nice","法国","Nice is on the Mediterranean \"Blue Coast,\" where the sea is very blue.","地中海の「コート・ダジュール」にあり、海がとても青いです。"],
 
+"尼斯":["Nice","法国","Nice is on the Mediterranean \"Blue Coast,\" where the sea is very blue.","地中海の「コート・ダジュール」にあり、海がとても青いです。"],
 "里昂":["Lyon","法国","Lyon is called the food capital of France.","フランスのグルメの都と呼ばれています。"],
 "波尔多":["Bordeaux","法国","Bordeaux is a world-famous wine region.","世界的に有名なワインの産地です。"],
 "伦敦":["London","英国","London is the capital of the United Kingdom, with Big Ben and the London Eye.","イギリスの首都で、ビッグ・ベンとロンドン・アイがあります。"],
@@ -95,8 +96,8 @@ var PL = {
 "温哥华":["Vancouver","加拿大","Vancouver lies between the mountains and the sea.","山と海にかこまれた町です。"],
 "魁北克城":["Quebec City","加拿大","Quebec City is an old French-speaking city whose streets look like Europe.","フランス語を話す古い町で、ヨーロッパのような町並みです。"],
 "河内":["Hanoi","越南","Hanoi is the capital of Vietnam, with Hoan Kiem Lake and the Old Quarter. There are lots of motorbikes on the roads.","ベトナムの首都です。ホアンキエム湖と旧市街があり、道にはバイクがとても多いです。"],
-"下龙湾":["Ha Long Bay","越南","In Ha Long Bay, more than a thousand limestone islands rise from the sea. It is a World Heritage Site.","海に千以上の岩の島が立っていて、世界遺産です。"],
 
+"下龙湾":["Ha Long Bay","越南","In Ha Long Bay, more than a thousand limestone islands rise from the sea. It is a World Heritage Site.","海に千以上の岩の島が立っていて、世界遺産です。"],
 "会安":["Hoi An","越南","Hoi An is an old port town filled with colorful lanterns at night.","古い港町で、夜はカラフルなちょうちんでいっぱいです。"],
 "胡志明市":["Ho Chi Minh City","越南","Ho Chi Minh City, once called Saigon, is Vietnam's largest and liveliest city.","ベトナムでいちばん大きい町で、昔はサイゴンと呼ばれていました。とてもにぎやかです。"],
 "曼谷":["Bangkok","泰国","Bangkok is the capital of Thailand, with the golden Grand Palace and floating markets.","タイの首都で、金色にかがやく王宮と水上マーケットがあります。"],
@@ -128,8 +129,8 @@ var PL = {
 "德班":["Durban","南非","Durban is a surfing city on the Indian Ocean.","インド洋のサーフィンの町です。"],
 "开普敦":["Cape Town","南非","Cape Town has Table Mountain, flat like a table, and penguins live by the sea.","テーブルのように平らなテーブルマウンテンがあり、海べにはペンギンが住んでいます。"],
 "阿布贾":["Abuja","尼日利亚","Abuja became Nigeria's capital in 1991, replacing Lagos. Huge Zuma Rock stands outside the city.","1991年にラゴスから首都がうつされました。町の外に大きなズマ・ロックがあります。"],
-"卡诺":["Kano","尼日利亚","Kano is a thousand-year-old city in the north with ancient dye pits.","北の千年の古い町で、昔からの布をそめる池があります。"],
 
+"卡诺":["Kano","尼日利亚","Kano is a thousand-year-old city in the north with ancient dye pits.","北の千年の古い町で、昔からの布をそめる池があります。"],
 "拉各斯":["Lagos","尼日利亚","Lagos is one of the most populous cities in Africa, and African pop music is very popular here.","アフリカで人口がいちばん多い町の一つで、アフリカのポップ音楽がとても人気です。"],
 "卡拉巴尔":["Calabar","尼日利亚","Every Christmas, Calabar holds one of Africa's biggest street carnival parades.","毎年クリスマスに、アフリカでいちばん大きいパレードの一つがあります。"],
 "雅典":["Athens","希腊","Athens is the capital of Greece. The Parthenon on the hill is over 2,000 years old, and the first modern Olympics were held here.","ギリシャの首都です。丘の上に二千年以上前のパルテノン神殿があり、第一回の近代オリンピックもここで開かれました。"],
@@ -147,13 +148,33 @@ var PL = {
 "圣地亚哥":["Santiago","智利","Santiago is the capital of Chile. Behind the city are the snowy Andes Mountains.","チリの首都で、町のうしろに雪の積もったアンデス山脈があります。"],
 "瓦尔帕莱索":["Valparaíso","智利","Valparaíso is a port city whose hillsides are covered with colorful murals.","坂にカラフルな壁画がたくさんかかれた港町です。"],
 "阿塔卡马":["Atacama","智利","Atacama is one of the driest deserts in the world, with a beautiful starry sky at night.","世界でいちばん乾いた砂漠の一つで、夜の星空がとてもきれいです。"],
-"复活节岛":["Easter Island","智利","Easter Island is a small island in the Pacific with nearly a thousand giant moai statues.","太平洋の小さな島で、千近くの大きなモアイ像があります。"]
+"复活节岛":["Easter Island","智利","Easter Island is a small island in the Pacific with nearly a thousand giant moai statues.","太平洋の小さな島で、千近くの大きなモアイ像があります。"],
+// ↓ 机会、命运、公园等特殊格所在的真实地点
+"对马海峡":["Tsushima Strait","","The Tsushima Strait lies between Japan and Korea. On a clear day you can see Busan in Korea from Tsushima Island.","日本と韓国の間の海峡です。晴れた日には対馬から韓国の釜山が見えます。"],
+"黄海":["Yellow Sea","","The Yellow Sea lies between China and the Korean Peninsula. Mud carried by the Yellow River makes the water a little yellow.","中国と朝鮮半島の間の海です。黄河が運んでくる泥で、水が少し黄色く見えます。"],
+"石林":["Stone Forest","中国","The Stone Forest near Kunming in Yunnan is a huge field of tall rocks standing like trees in a forest.","雲南省の昆明の近くにあり、たくさんの高い岩が森の木のように立っています。"],
+"马六甲海峡":["Strait of Malacca","","The Strait of Malacca connects the Indian Ocean and the Pacific. It is one of the busiest shipping lanes in the world.","インド洋と太平洋をつなぐ海峡で、世界でいちばん船が多い航路の一つです。"],
+"乌鲁鲁":["Uluru","澳大利亚","Uluru is a giant red rock in the desert of central Australia. It is a sacred place for the Aboriginal people.","オーストラリアのまん中の砂漠にある大きな赤い岩で、先住民の聖地です。"],
+"达尔文":["Darwin","澳大利亚","Darwin is a tropical city in northern Australia. It is close to Asia, and planes fly from here to many Asian cities.","オーストラリアの北の熱帯の町です。アジアに近く、ここからアジアの各地へ飛行機が飛んでいます。"],
+"阿拉伯海":["Arabian Sea","","The Arabian Sea lies between India and the Arabian Peninsula. Long ago, traders sailed here to buy and sell spices.","インドとアラビア半島の間の海です。昔、商人たちが帆船でスパイスの商売をしていました。"],
+"佩特拉":["Petra","约旦","Petra is an ancient city in the desert of Jordan. The whole city was carved into red rock cliffs.","ヨルダンの砂漠にある古い町で、町全体が赤い岩のがけをほって作られています。"],
+"克鲁格国家公园":["Kruger National Park","南非","Kruger National Park is South Africa's largest wildlife park. You can see lions, elephants, rhinos and the rest of the \"Big Five.\"","南アフリカでいちばん大きい野生動物の公園で、ライオンやゾウ、サイなど「ビッグファイブ」が見られます。"],
+"撒哈拉沙漠":["Sahara Desert","","The Sahara is the largest hot desert in the world. It is almost as big as the United States.","世界でいちばん大きい暑い砂漠で、アメリカと同じくらいの広さです。"],
+"布兰城堡":["Bran Castle","罗马尼亚","Bran Castle stands in the mountains of Romania. Legend says it was the castle of Dracula the vampire.","ルーマニアの山の中の古いお城で、吸血鬼ドラキュラのお城だという伝説があります。"],
+"哥本哈根":["Copenhagen","丹麦","Copenhagen is the capital of Denmark. The Little Mermaid statue sits by the sea, and Hans Christian Andersen wrote many fairy tales here.","デンマークの首都です。海のそばに人魚姫の像があり、アンデルセンはここでたくさんの童話を書きました。"],
+
+"莱茵河":["Rhine River","","The Rhine flows through Switzerland, Germany and the Netherlands. Along its banks are many old castles and vineyards.","スイス、ドイツ、オランダを流れる大きな川で、岸にはたくさんの古いお城とぶどう畑があります。"],
+"圣米歇尔山":["Mont-Saint-Michel","法国","Mont-Saint-Michel is an abbey on a small island. At high tide the sea surrounds it, and at low tide you can walk to it.","海の小さな島の修道院です。満ち潮のときはまわりが海になり、引き潮のときは歩いて行けます。"],
+"英吉利海峡":["English Channel","","The English Channel lies between Britain and France. A train tunnel under the sea connects the two countries.","イギリスとフランスの間の海峡で、海の下を電車のトンネルが通っています。"],
+"里斯本":["Lisbon","葡萄牙","Lisbon is the capital of Portugal. In the Age of Discovery, ships sailed from here, and today it is a gateway for flights to Brazil.","ポルトガルの首都です。大航海時代に船がここから出発し、今もブラジルへ飛ぶ飛行機の玄関口です。"],
+"阿空加瓜山":["Aconcagua","阿根廷","Aconcagua is the highest peak of the Andes, almost 7,000 meters high. It is the highest mountain outside Asia.","アンデス山脈でいちばん高い山で、高さは7000メートル近くあります。アジアの外でいちばん高い山です。"],
+"得克萨斯":["Texas","美国","Texas is the second largest state in the United States. It is famous for cowboys, barbecue and the Texas Rangers police.","アメリカで二番目に大きい州で、カウボーイとバーベキュー、テキサス・レンジャーという警察が有名です。"]
 };
 var KEYS = Object.keys(PL).sort(function(a, b){ return b.length - a.length; });
 
 function E(s){ return typeof esc === "function" ? esc(String(s)) : String(s); }
 
-// 先认标题开头的名字（「🥟 牛车水 （🇸🇬 新加坡）」→ 牛车水），认不出再在整段里找
+// 先认标题开头的名字（「🥟 牛车水 （🇸🇬 新加坡）」→ 牛车水，「❓ 机会 · 佩特拉」→ 佩特拉），认不出再在整段里找
 function findName(text){
   var head = text.split("（")[0].trim().split(/\s+/).pop();
   if (PL[head]) return head;
@@ -162,7 +183,6 @@ function findName(text){
   for (var k = 0; k < KEYS.length; k++) if (text.indexOf(KEYS[k]) >= 0) return KEYS[k];
   return null;
 }
-
 
 // ---------- 朗读 ----------
 function say(t, lang, slow){
@@ -175,6 +195,7 @@ function say(t, lang, slow){
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
+
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("[data-en],[data-ja]");
   if (!b) return;
@@ -191,15 +212,14 @@ function enhance(){
   if (q && !(q.nextElementSibling && q.nextElementSibling.classList.contains("en-row"))) {
     var key = findName(q.textContent);
     if (key) {
-      var p = PL[key];
+      var p = PL[key], ct = CT[p[1]] || "";
       // 1) 英语地名
       var row = document.createElement("div");
       row.className = "row en-row";
-
       row.innerHTML = '<span class="lbl" style="background:var(--blue-bg);color:var(--blue)">英语</span>' +
         '<b style="font-size:17px">' + E(p[0]) + '</b> <button class="mini" data-en="' + E(p[0]) + '">🔊</button>' +
         ' <button class="mini" data-en="' + E(p[0]) + '" data-slow>🐢</button>' +
-        ' <span class="muted">· ' + E(CT[p[1]] || "") + '</span>';
+        (ct ? ' <span class="muted">· ' + E(ct) + '</span>' : '');
       q.parentNode.insertBefore(row, q.nextSibling);
       // 2) 中文介绍下面：英语、日语翻译
       var intro = row.nextElementSibling;
@@ -208,6 +228,7 @@ function enhance(){
         tr.className = "tr-box";
         tr.style.cssText = "background:#f7f6f2;border-radius:8px;padding:8px 12px;margin:6px 0;line-height:1.8";
         tr.innerHTML =
+
           '<div>🇬🇧 ' + E(p[2]) + ' <button class="mini" data-en="' + E(p[2]) + '">🔊</button></div>' +
           '<div>🇯🇵 ' + E(p[3]) + ' <button class="mini" data-ja="' + E(p[3]) + '">🔊</button></div>';
         intro.parentNode.insertBefore(tr, intro.nextSibling);
@@ -228,7 +249,6 @@ function enhance(){
 
 var pending = false;
 new MutationObserver(function(){
-
   if (pending) return;
   pending = true;
   requestAnimationFrame(function(){ pending = false; enhance(); });
