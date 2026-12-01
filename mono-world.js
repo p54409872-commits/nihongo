@@ -1,0 +1,213 @@
+// mono-world.js — 大富翁世界数据：国家日语名、地区、地名日语、旅游、美食
+// 格式：用 | 分隔。国家："日语|假名|英语|地区"（假名和日语一样时留空）
+// 地名：每个国家 [首都, 城市1, 城市2, 城市3]，顺序和 mono.js 里一样
+// 旅游、美食：["日语|假名|中文|英语", "日语说明|中文说明|英语说明"]
+(function(){
+var MW = window.MW = window.MW || {};
+
+MW.REG = {
+  AS:"アジア||亚洲|Asia", ME:"中東|ちゅうとう|中东|the Middle East", EA:"ヨーロッパとアジアのあいだ||欧洲和亚洲之间|between Europe and Asia",
+  EU:"ヨーロッパ||欧洲|Europe", AF:"アフリカ||非洲|Africa", OC:"オセアニア||大洋洲|Oceania",
+  NA:"北アメリカ|きたアメリカ|北美洲|North America", SM:"南アメリカ|みなみアメリカ|南美洲|South America"
+};
+
+MW.CN = {
+  JP:"日本|にほん|Japan|AS", KR:"韓国|かんこく|South Korea|AS", CN:"中国|ちゅうごく|China|AS", ID:"インドネシア||Indonesia|AS",
+  AU:"オーストラリア||Australia|OC", IN:"インド||India|AS", SA:"サウジアラビア||Saudi Arabia|ME", TR:"トルコ||Türkiye|EA",
+  RU:"ロシア||Russia|EA", DE:"ドイツ||Germany|EU", NL:"オランダ||the Netherlands|EU", CH:"スイス||Switzerland|EU",
+  FR:"フランス||France|EU", UK:"イギリス||the United Kingdom|EU", ES:"スペイン||Spain|EU", IT:"イタリア||Italy|EU",
+  BR:"ブラジル||Brazil|SM", MX:"メキシコ||Mexico|NA", US:"アメリカ||the United States|NA", CA:"カナダ||Canada|NA",
+  VN:"ベトナム||Vietnam|AS", TH:"タイ||Thailand|AS", SG:"シンガポール||Singapore|AS", NZ:"ニュージーランド||New Zealand|OC",
+  AE:"アラブ首長国連邦|アラブしゅちょうこくれんぽう|the United Arab Emirates|ME", EG:"エジプト||Egypt|ME", KE:"ケニア||Kenya|AF",
+  ZA:"南アフリカ|みなみアフリカ|South Africa|AF", NG:"ナイジェリア||Nigeria|AF", GR:"ギリシャ||Greece|EU",
+  SE:"スウェーデン||Sweden|EU", AR:"アルゼンチン||Argentina|SM", CL:"チリ||Chile|SM"
+};
+
+// 出题时这些国家互相不当干扰项（饮食文化相近，容易两个都对）
+MW.NEAR = {TR:"GR,AE,SA,EG,RU", GR:"TR,IT", MX:"ES,US", ES:"MX,AR,CL", UK:"AU,NZ,CA,US", AU:"UK,NZ", NZ:"UK,AU,CN", CN:"NZ,SG", EG:"TR", SA:"TR", AE:"TR", RU:"TR", AR:"ES", CL:"ES", US:"UK,MX", CA:"UK"};
+
+MW.JN = {
+  JP:["東京|とうきょう|Tokyo","札幌|さっぽろ|Sapporo","京都|きょうと|Kyoto","大阪|おおさか|Osaka"],
+  KR:["ソウル||Seoul","慶州|キョンジュ|Gyeongju","釜山|プサン|Busan","済州島|チェジュとう|Jeju Island"],
+  CN:["北京|ペキン|Beijing","上海|シャンハイ|Shanghai","西安|せいあん|Xi'an","成都|せいと|Chengdu"],
+
+  ID:["ジャカルタ||Jakarta","バンドン||Bandung","ジョグジャカルタ||Yogyakarta","バリ島|バリとう|Bali"],
+  AU:["キャンベラ||Canberra","メルボルン||Melbourne","ケアンズ||Cairns","シドニー||Sydney"],
+  IN:["ニューデリー||New Delhi","アグラ||Agra","ベンガルール||Bengaluru","ムンバイ||Mumbai"],
+  SA:["リヤド||Riyadh","ダンマーム||Dammam","ジッダ||Jeddah","アルウラ||AlUla"],
+  TR:["アンカラ||Ankara","カッパドキア||Cappadocia","アンタルヤ||Antalya","イスタンブール||Istanbul"],
+  RU:["モスクワ||Moscow","カザン||Kazan","エカテリンブルク||Yekaterinburg","サンクトペテルブルク||Saint Petersburg"],
+  DE:["ベルリン||Berlin","ミュンヘン||Munich","フランクフルト||Frankfurt","ハンブルク||Hamburg"],
+  NL:["アムステルダム||Amsterdam","ロッテルダム||Rotterdam","ハーグ||The Hague","キンデルダイク||Kinderdijk"],
+  CH:["ベルン||Bern","チューリッヒ||Zurich","ジュネーブ||Geneva","ツェルマット||Zermatt"],
+  FR:["パリ||Paris","リヨン||Lyon","ニース||Nice","ボルドー||Bordeaux"],
+  UK:["ロンドン||London","エディンバラ||Edinburgh","マンチェスター||Manchester","オックスフォード||Oxford"],
+  ES:["マドリード||Madrid","セビリア||Seville","バレンシア||Valencia","バルセロナ||Barcelona"],
+  IT:["ローマ||Rome","フィレンツェ||Florence","ベネチア||Venice","ミラノ||Milan"],
+  BR:["ブラジリア||Brasília","マナウス||Manaus","リオデジャネイロ||Rio de Janeiro","サンパウロ||São Paulo"],
+  MX:["メキシコシティ||Mexico City","グアダラハラ||Guadalajara","グアナフアト||Guanajuato","カンクン||Cancún"],
+  US:["ワシントン||Washington, D.C.","ニューヨーク||New York","ロサンゼルス||Los Angeles","サンフランシスコ||San Francisco"],
+  CA:["オタワ||Ottawa","ケベック・シティー||Quebec City","トロント||Toronto","バンクーバー||Vancouver"],
+  VN:["ハノイ||Hanoi","ハロン湾|ハロンわん|Ha Long Bay","ホイアン||Hoi An","ホーチミン||Ho Chi Minh City"],
+  TH:["バンコク||Bangkok","アユタヤ||Ayutthaya","チェンマイ||Chiang Mai","プーケット||Phuket"],
+  SG:["シンガポール||Singapore","マリーナベイ||Marina Bay","セントーサ||Sentosa","チャイナタウン||Chinatown"],
+  NZ:["ウェリントン||Wellington","クイーンズタウン||Queenstown","ロトルア||Rotorua","オークランド||Auckland"],
+  AE:["アブダビ||Abu Dhabi","アルアイン||Al Ain","ドバイ||Dubai","シャルジャ||Sharjah"],
+  EG:["カイロ||Cairo","アレクサンドリア||Alexandria","ルクソール||Luxor","アスワン||Aswan"],
+  KE:["ナイロビ||Nairobi","ナクル||Nakuru","マサイマラ||Maasai Mara","モンバサ||Mombasa"],
+  ZA:["プレトリア||Pretoria","ヨハネスブルグ||Johannesburg","ダーバン||Durban","ケープタウン||Cape Town"],
+  NG:["アブジャ||Abuja","カノ||Kano","ラゴス||Lagos","カラバル||Calabar"],
+  GR:["アテネ||Athens","オリンピア||Olympia","サントリーニ島|サントリーニとう|Santorini","テッサロニキ||Thessaloniki"],
+  SE:["ストックホルム||Stockholm","ウプサラ||Uppsala","キルナ||Kiruna","ヨーテボリ||Gothenburg"],
+  AR:["ブエノスアイレス||Buenos Aires","イグアス||Iguazú","ウシュアイア||Ushuaia","メンドーサ||Mendoza"],
+  CL:["サンティアゴ||Santiago","バルパライソ||Valparaíso","アタカマ||Atacama","イースター島|イースターとう|Easter Island"]
+};
+
+
+MW.T = MW.T || {};
+
+// ===== 📸 旅游 =====
+MW.T.tour = {
+JP:[["伏見稲荷大社|ふしみいなりたいしゃ|伏见稻荷大社|Fushimi Inari Taisha","京都にあり、赤い鳥居がトンネルのようにならんでいます。朝早く行くと人が少なく、写真がきれいにとれます。|在京都，上千座红色鸟居连成隧道。早上去人少，最适合拍照。|In Kyoto, thousands of red torii gates form tunnels. Go early in the morning for the best photos."],
+    ["富士山|ふじさん|富士山|Mount Fuji","日本でいちばん高い山です。河口湖からは、湖にうつる「さかさ富士」がとれます。|日本最高的山（3776米）。在河口湖能拍到倒映在湖面的「逆富士」。|Japan's highest mountain. From Lake Kawaguchi you can photograph its reflection in the water."]],
+KR:[["景福宮|キョンボックン|景福宫|Gyeongbokgung Palace","昔の王さまの宮殿です。韓服を着ると入場が無料になり、すてきな写真がとれます。|朝鲜王朝的王宫。穿韩服可以免费入场，在宫殿前拍照特别好看。|The palace of the old kings. Wear a hanbok and entry is free — great for photos."],
+    ["Nソウルタワー|エヌソウルタワー|N首尔塔|N Seoul Tower","南山の上にあり、ソウルの夜景が見えます。フェンスには「愛のかぎ」がたくさんかかっています。|在南山上，能俯瞰首尔夜景，栏杆上挂满了爱心锁。|On Namsan Mountain, with night views of Seoul and fences full of love locks."]],
+CN:[["万里の長城|ばんりのちょうじょう|长城|the Great Wall","北京の近くの八達嶺や慕田峪で、長城に登ることができます。|在北京附近的八达岭、慕田峪都能登上长城，城墙在山脊上蜿蜒。|You can climb the Great Wall at Badaling or Mutianyu near Beijing."],
+    ["故宮|こきゅう|故宫|the Forbidden City","明と清の皇帝が住んだ宮殿です。赤いかべと黄色い屋根が写真にぴったりです。|明清两代皇帝住的宫殿，红墙黄瓦是经典拍照背景。|The palace of the Ming and Qing emperors. Its red walls and yellow roofs are perfect for photos."]],
+ID:[["ボロブドゥール||婆罗浮屠|Borobudur","世界でいちばん大きい仏教の遺跡です。朝日の時間がいちばんきれいです。|世界最大的佛教遗址，日出时最美。|The world's largest Buddhist temple, most beautiful at sunrise."],
+    ["テガラランの棚田|テガラランのたなだ|德格拉朗梯田|Tegallalang Rice Terraces","バリ島の緑の棚田です。大きなブランコに乗って写真をとる人が多いです。|巴厘岛的绿色梯田，很多人坐在大秋千上拍照。|Green rice terraces in Bali. Many people take photos on the big jungle swings."]],
+AU:[["シドニー・オペラハウス||悉尼歌剧院|Sydney Opera House","貝がらのような屋根の建物です。港の向こう側から写真をとるのがおすすめです。|像贝壳一样的屋顶，从海港对岸拍最好看。|Its shell-like roofs look best when photographed from across the harbor."],
+    ["グレートバリアリーフ||大堡礁|Great Barrier Reef","世界でいちばん大きいサンゴ礁です。シュノーケリングでカラフルな魚が見られます。|世界最大的珊瑚礁，浮潜就能看到彩色的鱼。|The world's largest coral reef. Go snorkeling to see colorful fish."]],
+IN:[["タージ・マハル||泰姬陵|Taj Mahal","白い大理石のお墓です。前の池にうつる姿が有名な写真スポットです。|白色大理石建成的陵墓，前面水池里的倒影是经典拍照点。|A tomb of white marble. Its reflection in the pool in front is a famous photo spot."],
+    ["ハワー・マハル||风之宫殿|Hawa Mahal","「ピンク・シティ」ジャイプールにある、小さな窓がたくさんある宮殿です。|在「粉红之城」斋浦尔，外墙上有很多小窗户的宫殿。|A palace with hundreds of small windows in Jaipur, the Pink City."]],
+SA:[["エッジ・オブ・ザ・ワールド||世界边缘|Edge of the World","リヤドの近くにある高いがけで、どこまでも続く砂漠が見えます。|利雅得附近的高耸悬崖，能望见一望无际的沙漠。|Tall cliffs near Riyadh with views of endless desert."],
+    ["ヘグラ||黑格拉古城|Hegra","アルウラにある、岩をほって作った大昔のお墓の遺跡です。世界遺産です。|在欧拉，在岩石上雕出来的古墓遗址，是世界遗产。|Ancient tombs carved into rock in AlUla. A World Heritage Site."]],
+TR:[["アヤソフィア||圣索菲亚大教堂|Hagia Sophia","イスタンブールにある、千五百年近く前に作られた大きな建物です。中の大きなドームがすばらしいです。|伊斯坦布尔将近1500年历史的建筑，里面巨大的圆顶非常壮观。|A building in Istanbul nearly 1,500 years old, with a magnificent dome."],
+    ["パムッカレ||棉花堡|Pamukkale","白い石の段々に温泉の水がたまっています。はだしで歩くことができます。|白色石灰华梯田里积着温泉水，可以光脚走在上面。|White stone terraces filled with warm spring water. You can walk on them barefoot."]],
+RU:[["赤の広場|あかのひろば|红场|Red Square","モスクワの広場です。カラフルな玉ねぎ形の屋根の大聖堂が写真スポットです。|莫斯科的广场，彩色洋葱顶的圣瓦西里大教堂是拍照热点。|A square in Moscow. The cathedral with colorful onion domes is a top photo spot."],
+    ["バイカル湖|バイカルこ|贝加尔湖|Lake Baikal","世界でいちばん深い湖です。冬は青くすきとおった氷がとてもきれいです。|世界最深的湖，冬天透明的蓝色冰面非常美。|The world's deepest lake. In winter its clear blue ice is beautiful."]],
+DE:[["ノイシュヴァンシュタイン城|ノイシュヴァンシュタインじょう|新天鹅堡|Neuschwanstein Castle","山の上に立つ白いお城で、童話のお城のモデルになったと言われています。|山上的白色城堡，据说是童话城堡的原型。|A white castle on a hill, said to have inspired fairy-tale castles."],
+    ["ブランデンブルク門|ブランデンブルクもん|勃兰登堡门|Brandenburg Gate","ベルリンのシンボルで、東西ドイツの統一の象徴です。|柏林的地标，象征东西德统一。|Berlin's landmark and a symbol of German reunification."]],
+NL:[["キューケンホフ||库肯霍夫公园|Keukenhof","春だけ開く公園で、チューリップがいっぱいさきます。|只在春天开放的公园，开满了郁金香。|A park open only in spring, filled with tulips."],
+    ["アムステルダムの運河|アムステルダムのうんが|阿姆斯特丹运河|the canals of Amsterdam","運河ぞいに細長い家がならんでいます。ボートで回ることができます。|运河边排着窄长的房子，可以坐船游览。|Narrow houses line the canals, and you can tour them by boat."]],
+CH:[["マッターホルン||马特洪峰|the Matterhorn","ピラミッドのような形の山です。朝日で赤くそまる姿が有名です。|金字塔形状的山，日出时被染红的样子最有名。|A pyramid-shaped peak, famous for glowing red at sunrise."],
+    ["ユングフラウヨッホ||少女峰|Jungfraujoch","「ヨーロッパの頂上」と呼ばれ、ヨーロッパでいちばん高い駅があります。|被称为「欧洲之巅」，有欧洲海拔最高的火车站。|Called the Top of Europe, it has Europe's highest railway station."]],
+FR:[["エッフェル塔|エッフェルとう|埃菲尔铁塔|the Eiffel Tower","夜は毎時ちょうどにキラキラ光ります。トロカデロ広場から写真をとるのがおすすめです。|晚上每到整点会闪烁灯光，从特罗卡德罗广场拍最好看。|At night it sparkles on the hour. Trocadéro is the best place for photos."],
+    ["ルーブル美術館|ルーブルびじゅつかん|卢浮宫|the Louvre","「モナ・リザ」がある世界的な美術館です。ガラスのピラミッドが入口です。|有《蒙娜丽莎》的世界级美术馆，玻璃金字塔是入口。|A world-famous museum with the Mona Lisa. The glass pyramid is its entrance."]],
+UK:[["ビッグ・ベン||大本钟|Big Ben","ウェストミンスター橋から、時計台と国会議事堂をいっしょに写真にとれます。|在威斯敏斯特桥上，能把钟楼和议会大厦一起拍进去。|From Westminster Bridge you can photograph the clock tower and Parliament together."],
+    ["ストーンヘンジ||巨石阵|Stonehenge","草原に大きな石がまるくならんだ、なぞの大昔の遺跡です。|草原上排成圆圈的巨石，是神秘的史前遗迹。|A mysterious ring of giant prehistoric stones on a grassy plain."]],
+
+ES:[["アルハンブラ宮殿|アルハンブラきゅうでん|阿尔罕布拉宫|the Alhambra","グラナダにあるイスラムの宮殿です。かべの細かいもようがとてもきれいです。|格拉纳达的伊斯兰宫殿，墙上的花纹非常精美。|An Islamic palace in Granada with beautiful, detailed patterns on its walls."],
+    ["グエル公園|グエルこうえん|桂尔公园|Park Güell","ガウディが作った公園です。モザイクのトカゲが人気の写真スポットです。|高迪设计的公园，马赛克蜥蜴是人气拍照点。|A park designed by Gaudí. The mosaic lizard is a popular photo spot."]],
+IT:[["コロッセオ||罗马斗兽场|the Colosseum","二千年前に作られた円形の闘技場で、五万人ぐらい入れました。|两千年前建成的圆形竞技场，能容纳约五万人。|A 2,000-year-old arena that held about 50,000 people."],
+    ["ピサの斜塔|ピサのしゃとう|比萨斜塔|the Leaning Tower of Pisa","かたむいた塔です。手で塔をささえるポーズの写真が人気です。|倾斜的塔，用手「扶住」塔的照片最有人气。|A leaning tower. Photos where you pretend to hold it up are popular."]],
+BR:[["コルコバードのキリスト像|コルコバードのキリストぞう|基督像|Christ the Redeemer","リオの山の上で両手を広げている大きな像です。世界の新七不思議の一つです。|里约山顶张开双臂的巨大雕像，世界新七大奇迹之一。|A giant statue with open arms on a mountain in Rio, one of the New Seven Wonders."],
+    ["アマゾン川|アマゾンがわ|亚马逊河|the Amazon River","流れる水の量が世界一の川です。ピンク色のイルカがすんでいます。|流量世界第一的河，里面住着粉红色的河豚。|The river with the most water in the world, home to pink river dolphins."]],
+MX:[["チチェン・イッツァ||奇琴伊察|Chichén Itzá","マヤ文明のピラミッドで、世界遺産です。|玛雅文明的金字塔，是世界遗产。|A Maya pyramid and World Heritage Site."],
+    ["テオティワカン||特奥蒂瓦坎|Teotihuacan","メキシコシティの近くの古代都市で、大きな「太陽のピラミッド」があります。|墨西哥城附近的古城，有巨大的太阳金字塔。|An ancient city near Mexico City with the huge Pyramid of the Sun."]],
+US:[["グランドキャニオン||大峡谷|the Grand Canyon","川が何百万年もかけてけずった大きな谷です。夕方の景色がとてもきれいです。|河流用几百万年冲刷出的巨大峡谷，日落时最美。|A huge canyon carved by a river over millions of years, beautiful at sunset."],
+    ["タイムズスクエア||时代广场|Times Square","ニューヨークの、大きな広告の光がまぶしい広場です。大みそかのカウントダウンが有名です。|纽约霓虹广告闪耀的广场，新年倒数最有名。|A bright square of giant billboards in New York, famous for its New Year's Eve countdown."]],
+CA:[["ナイアガラの滝|ナイアガラのたき|尼亚加拉瀑布|Niagara Falls","カナダ側の「ホースシュー滝」は馬のひづめの形です。船で近くまで行けます。|加拿大一侧的马蹄瀑布形状像马蹄，可以坐船靠近。|The Canadian Horseshoe Falls are shaped like a horseshoe. Boats take you close."],
+    ["バンフ国立公園|バンフこくりつこうえん|班夫国家公园|Banff National Park","エメラルド色のモレーン湖やルイーズ湖が写真スポットです。|梦莲湖、路易斯湖的翡翠色湖水是拍照圣地。|Emerald lakes like Moraine Lake and Lake Louise are top photo spots."]],
+VN:[["ゴールデン・ブリッジ||佛手金桥|Golden Bridge","ダナンの山の上にあり、大きな手が金色の橋をささえています。|在岘港山上，两只巨手托起金色的桥。|A golden bridge held up by giant hands in the hills near Da Nang."],
+    ["フエの王宮|フエのおうきゅう|顺化皇城|Hue Imperial City","ベトナム最後の王朝の宮殿で、世界遺産です。|越南最后一个王朝的皇宫，是世界遗产。|The palace of Vietnam's last dynasty, a World Heritage Site."]],
+TH:[["ワット・アルン||郑王庙（黎明寺）|Wat Arun","チャオプラヤー川ぞいのお寺です。夕方の景色がとてもきれいです。|湄南河边的寺庙，傍晚的景色特别美。|A temple by the Chao Phraya River, beautiful at sunset."],
+    ["ピピ島|ピピとう|皮皮岛|the Phi Phi Islands","青い海と岩の島で、シュノーケリングが楽しめます。|蓝色海水和石灰岩小岛，可以浮潜。|Islands of blue sea and limestone cliffs, great for snorkeling."]],
+SG:[["マーライオン||鱼尾狮|the Merlion","上半身がライオン、下半身が魚の像です。口から出る水を受けるポーズの写真が人気です。|上半身狮子、下半身鱼的雕像，拍「接住」喷水的照片很有人气。|A statue with a lion's head and a fish's body. Photos pretending to catch its water are popular."],
+    ["ガーデンズ・バイ・ザ・ベイ||滨海湾花园|Gardens by the Bay","夜、スーパーツリーが光と音楽のショーをします。|晚上超级树会有灯光音乐秀。|At night the Supertrees put on a light and music show."]],
+NZ:[["ミルフォード・サウンド||米尔福德峡湾|Milford Sound","高いがけと滝にかこまれたフィヨルドで、船でめぐります。|被高耸悬崖和瀑布环绕的峡湾，坐船游览。|A fjord surrounded by tall cliffs and waterfalls, explored by boat."],
+    ["テカポ湖|テカポこ|特卡波湖|Lake Tekapo","星空がとてもきれいな湖です。湖のそばに小さな石の教会があります。|星空非常美的湖，湖边有一座小石头教堂。|A lake famous for its starry skies, with a small stone church on its shore."]],
+AE:[["ブルジュ・ハリファ||哈利法塔|Burj Khalifa","世界でいちばん高いビルです。展望台から砂漠と海が見えます。|世界最高的大楼，从观景台能看到沙漠和大海。|The world's tallest building. From the top you can see desert and sea."],
+    ["砂漠サファリ|さばくサファリ|沙漠冲沙|desert safari","四輪駆動の車で砂丘を走り、砂漠の夕日を見ます。|坐四驱车在沙丘上飞驰，看沙漠日落。|Ride a 4x4 over the sand dunes and watch the desert sunset."]],
+EG:[["アブ・シンベル神殿|アブ・シンベルしんでん|阿布辛贝神庙|Abu Simbel","入口に大きなラムセス二世の像が四つならぶ神殿です。|神庙门口坐着四座拉美西斯二世的巨像。|A temple with four giant statues of Ramesses II at its entrance."],
+    ["スフィンクス||狮身人面像|the Great Sphinx","ライオンの体と人の顔をもつ、ギザの大きな像です。|狮子的身体、人的脸，守护着吉萨金字塔。|A giant statue at Giza with a lion's body and a human face."]],
+KE:[["アンボセリ国立公園|アンボセリこくりつこうえん|安博塞利国家公园|Amboseli National Park","キリマンジャロ山を背景に、ゾウのむれが見られます。|以乞力马扎罗山为背景，能看到成群的大象。|See herds of elephants with Mount Kilimanjaro behind them."],
+    ["キリン・センター||长颈鹿中心|Giraffe Centre","ナイロビにあり、キリンに手でえさをあげられます。|在内罗毕，可以亲手喂长颈鹿。|In Nairobi, where you can feed giraffes by hand."]],
+ZA:[["喜望峰|きぼうほう|好望角|Cape of Good Hope","アフリカ大陸の南西のはしにある岬です。|非洲大陆西南端的海角。|A cape at the southwestern tip of Africa."],
+    ["ボルダーズ・ビーチ||博尔德斯海滩|Boulders Beach","ケープタウンの近くにあり、ペンギンを近くで見られる海岸です。|开普敦附近的海滩，可以近距离看企鹅。|A beach near Cape Town where you can see penguins up close."]],
+NG:[["オスン・オショグボの聖なる森|オスン・オショグボのせいなるもり|奥孙-奥索博神树林|Osun-Osogbo Sacred Grove","森の中に神さまの像がたくさんある、世界遺産です。|森林里有很多神像雕塑，是世界遗产。|A forest full of sculptures of gods, a World Heritage Site."],
+    ["レッキ・コンサベーション・センター||莱基保护中心|Lekki Conservation Centre","ラゴスにあり、森の上を歩く長いつり橋があります。|在拉各斯，有一座在树林上方的长吊桥。|In Lagos, with a long canopy walkway high above the forest."]],
+GR:[["パルテノン神殿|パルテノンしんでん|帕特农神庙|the Parthenon","アテネの丘の上にある、二千年以上前の神殿です。|雅典卫城上两千多年前的神庙。|A temple over 2,000 years old on a hill in Athens."],
+    ["メテオラ||迈泰奥拉|Meteora","高い岩の上に修道院が建っている、ふしぎな景色です。|高耸的岩柱顶上建着修道院，景色非常奇特。|Monasteries built on top of tall rock pillars."]],
+
+SE:[["ガムラスタン||斯德哥尔摩老城|Gamla Stan","ストックホルムの旧市街で、カラフルな建物がならんでいます。|斯德哥尔摩老城，彩色的房子排在一起。|Stockholm's old town, with rows of colorful buildings."],
+    ["アイスホテル||冰旅馆|Icehotel","キルナの近くで、毎年冬に氷で作られるホテルです。|基律纳附近，每年冬天用冰建成的旅馆。|A hotel built of ice every winter near Kiruna."]],
+AR:[["ペリト・モレノ氷河|ペリト・モレノひょうが|佩里托莫雷诺冰川|Perito Moreno Glacier","大きな氷のかべがくずれて、湖に落ちる音が聞こえます。|巨大的冰墙崩落入湖，能听到轰隆声。|Huge walls of ice break off and crash into the lake."],
+    ["カミニート||卡米尼托|Caminito","ブエノスアイレスのカラフルな家がならぶ通りで、タンゴのダンサーもいます。|布宜诺斯艾利斯彩色房子的小街，有探戈舞者表演。|A colorful street in Buenos Aires with tango dancers."]],
+CL:[["トレス・デル・パイネ国立公園|トレス・デル・パイネこくりつこうえん|百内国家公园|Torres del Paine National Park","パタゴニアにある公園で、三本のとがった岩山がならんでいます。|巴塔哥尼亚的公园，有三座尖塔一样的岩峰。|A park in Patagonia with three sharp granite towers."],
+    ["月の谷|つきのたに|月亮谷|Valley of the Moon","アタカマ砂漠にある、月の表面のような景色の場所です。|阿塔卡马沙漠里像月球表面的地貌。|A place in the Atacama Desert that looks like the surface of the moon."]]
+};
+
+// ===== 🍜 美食 =====
+MW.T.food = {
+JP:[["すし||寿司|sushi","すしめしの上に新鮮な魚をのせた料理です。回転ずしは安くて楽しいです。|在醋饭上放新鲜鱼片，回转寿司便宜又好玩。|Fresh fish on vinegared rice. Conveyor-belt sushi is cheap and fun."],
+    ["ラーメン||拉面|ramen","札幌のみそ、博多のとんこつなど、地方ごとに味がちがいます。|札幌的味噌、博多的豚骨，每个地方味道都不一样。|Every region has its own style, like Sapporo miso or Hakata tonkotsu."]],
+KR:[["キムチ||泡菜|kimchi","白菜をとうがらしでつけた、からいつけものです。ほとんど毎食出てきます。|用辣椒腌的白菜，几乎每顿饭都有。|Spicy fermented cabbage served with almost every meal."],
+    ["ビビンバ||拌饭|bibimbap","ごはんに野菜や肉をのせて、よくまぜて食べます。|米饭上放蔬菜和肉，拌匀了吃。|Rice topped with vegetables and meat, mixed well before eating."]],
+CN:[["北京ダック|ペキンダック|北京烤鸭|Peking duck","パリパリの皮を、うすい皮でつつんで食べます。|脆皮烤鸭，用薄饼卷着葱丝和甜面酱吃。|Crispy roast duck wrapped in thin pancakes."],
+    ["小籠包|しょうろんぽう|小笼包|xiaolongbao","中にあついスープが入った小さな包子です。やけどに気をつけて！|里面有热汤的小包子，小心烫嘴！|Small dumplings filled with hot soup. Be careful not to burn your mouth!"]],
+ID:[["ナシゴレン||印尼炒饭|nasi goreng","あまいしょうゆで作るチャーハンで、目玉焼きをのせます。|用甜酱油炒的饭，上面放一个煎蛋。|Fried rice made with sweet soy sauce, topped with a fried egg."],
+    ["サテ||沙爹串|satay","肉のくしやきに、ピーナッツソースをかけて食べます。|烤肉串，蘸花生酱吃。|Grilled meat skewers with peanut sauce."]],
+AU:[["ミートパイ||肉派|meat pie","ひき肉が入ったパイで、スポーツを見るときによく食べます。|里面是肉馅的派，看比赛时常吃。|A pie filled with minced meat, often eaten while watching sports."],
+    ["ベジマイト||维吉麦酱|Vegemite","しょっぱくて少しにがいペーストで、パンにうすくぬります。ふしぎな味です。|又咸又有点苦的酱，薄薄地抹在面包上，味道很特别。|A salty, slightly bitter spread eaten thinly on toast. A very unusual taste."]],
+IN:[["カレー||咖喱|curry","たくさんのスパイスを使い、ナンやごはんといっしょに食べます。|用很多香料做成，配馕或米饭吃。|Made with many spices and eaten with naan or rice."],
+    ["ラッシー||拉西|lassi","ヨーグルトの飲み物で、マンゴー味が人気です。|酸奶饮料，芒果味最受欢迎。|A yogurt drink. Mango flavor is the most popular."]],
+SA:[["カブサ||卡布萨饭|kabsa","スパイスで炊いたごはんに、鶏肉や羊肉をのせた国民食です。|用香料煮的米饭配鸡肉或羊肉，是沙特的国民料理。|Spiced rice with chicken or lamb, the national dish."],
+    ["デーツ||椰枣|dates","ナツメヤシの実で、とてもあまいです。コーヒーといっしょに出されます。|椰枣非常甜，常和阿拉伯咖啡一起招待客人。|The very sweet fruit of the date palm, served with Arabic coffee."]],
+TR:[["ケバブ||土耳其烤肉|kebab","肉を焼いた料理で、くるくる回して焼くドネルケバブが有名です。|烤肉料理，旋转着烤的旋转烤肉最有名。|Grilled meat. Döner kebab, roasted on a turning spit, is famous."],
+    ["ロクム||土耳其软糖|Turkish delight","もちもちしたあまいおかしで、ナッツが入っていることも多いです。|软糯的甜点，常常加坚果。|A soft, chewy sweet, often with nuts inside."]],
+RU:[["ボルシチ||罗宋汤|borscht","ビーツで赤くなったスープで、サワークリームをのせます。|甜菜让汤变成红色，上面加酸奶油。|A red beet soup topped with sour cream."],
+    ["ピロシキ||俄式馅饼|pirozhki","肉や野菜が入ったパンで、あげたり焼いたりします。|里面包肉或蔬菜的小面包，可以炸也可以烤。|Small buns filled with meat or vegetables, fried or baked."]],
+DE:[["ソーセージ||香肠|sausages","種類がとても多く、マスタードをつけて食べます。|香肠种类特别多，蘸芥末酱吃。|There are many kinds, eaten with mustard."],
+    ["プレッツェル||椒盐卷饼|pretzel","むすび目の形のパンで、上に塩がついています。|打结形状的面包，上面撒着粗盐。|Knot-shaped bread topped with coarse salt."]],
+NL:[["ストロープワッフル||焦糖华夫饼|stroopwafel","うすいワッフルにキャラメルをはさんだおかしです。あたたかいコーヒーの上にのせると、やわらかくなります。|两片薄华夫夹焦糖，放在热咖啡杯上会变软。|Thin waffles with caramel inside. Put one on top of a hot coffee and it gets soft."],
+    ["ゴーダチーズ||高达奶酪|Gouda cheese","オランダの町ゴーダの名前がついたチーズです。|以荷兰小镇高达命名的奶酪。|A cheese named after the Dutch town of Gouda."]],
+
+CH:[["チーズフォンデュ||奶酪火锅|cheese fondue","とかしたチーズに、パンをつけて食べます。|把面包蘸进融化的奶酪里吃。|Bread dipped into melted cheese."],
+    ["ミルクチョコレート||牛奶巧克力|milk chocolate","ミルクチョコレートはスイスで生まれたと言われています。|据说牛奶巧克力是在瑞士发明的。|Milk chocolate is said to have been invented in Switzerland."]],
+FR:[["クロワッサン||可颂|croissant","バターがたっぷり入った、サクサクのパンです。朝ごはんの定番です。|黄油味浓的酥皮面包，是早餐的经典。|A buttery, flaky pastry and a breakfast classic."],
+    ["マカロン||马卡龙|macaron","カラフルな小さいおかしで、中にクリームが入っています。|彩色的小甜点，中间夹着奶油。|Colorful little sweets filled with cream."]],
+UK:[["フィッシュ・アンド・チップス||炸鱼薯条|fish and chips","白身魚のフライとポテトで、お酢をかけて食べます。|炸白鱼配薯条，淋醋吃。|Fried white fish and chips, sprinkled with vinegar."],
+    ["スコーン||司康饼|scones","紅茶といっしょに、クリームとジャムをつけて食べます。|配红茶，抹奶油和果酱吃。|Eaten with tea, cream and jam."]],
+ES:[["パエリア||西班牙海鲜饭|paella","大きな平たいなべで、魚介とごはんを炊きます。|用大平底锅煮海鲜和米饭。|Rice and seafood cooked in a large flat pan."],
+    ["チュロス||吉事果|churros","細長い揚げがしで、あついチョコレートにつけて食べます。|细长的炸点心，蘸热巧克力吃。|Long fried dough sticks dipped in hot chocolate."]],
+IT:[["ピザ||披萨|pizza","ナポリで生まれたと言われ、マルゲリータが有名です。|据说诞生于那不勒斯，玛格丽特披萨最有名。|Said to come from Naples. Margherita is the most famous."],
+    ["ジェラート||意式冰淇淋|gelato","ふつうのアイスより空気が少なく、味がこいです。|比普通冰淇淋空气少，味道更浓。|Denser than regular ice cream, with a rich flavor."]],
+BR:[["シュラスコ||巴西烤肉|churrasco","大きなくしにさした肉を焼いて、テーブルで切ってくれます。|大铁签串肉烤，服务员在桌边切给你。|Meat grilled on big skewers and sliced at your table."],
+    ["アサイー||巴西莓|açaí","アマゾンの紫色の実で、ボウルにしてバナナをのせて食べます。|亚马逊的紫色果实，做成碗再放香蕉吃。|A purple Amazon berry, often eaten as a bowl with banana."]],
+MX:[["タコス||塔可|tacos","トウモロコシの生地に肉や野菜をはさみ、サルサをかけます。|玉米饼夹肉和蔬菜，浇莎莎酱。|Corn tortillas filled with meat and vegetables, topped with salsa."],
+    ["ワカモレ||牛油果酱|guacamole","アボカドをつぶしたディップで、チップスにつけて食べます。|捣碎的牛油果酱，蘸玉米片吃。|A mashed avocado dip eaten with chips."]],
+US:[["ハンバーガー||汉堡包|hamburger","アメリカを代表する食べ物で、ポテトといっしょに食べます。|美国的代表食物，配薯条吃。|An iconic American food, eaten with fries."],
+    ["ホットドッグ||热狗|hot dog","パンにソーセージをはさんだ食べ物で、野球場で人気です。|面包夹香肠，在棒球场最受欢迎。|A sausage in a bun, popular at baseball games."]],
+CA:[["メープルシロップ||枫糖浆|maple syrup","サトウカエデの木の樹液から作る、あまいシロップです。|从糖枫树的汁液熬成的甜糖浆。|Sweet syrup made from the sap of sugar maple trees."],
+    ["プーティン||肉汁奶酪薯条|poutine","ポテトにチーズとグレイビーソースをかけた料理です。|薯条上放奶酪块再浇肉汁。|Fries topped with cheese curds and gravy."]],
+VN:[["フォー||越南河粉|pho","米で作った平たい麺のスープで、ハーブをのせて食べます。|用米做的扁粉汤面，加香草吃。|Flat rice noodle soup topped with fresh herbs."],
+    ["バインミー||越南法棍三明治|bánh mì","フランスパンに肉や野菜をはさんだサンドイッチです。|法棍面包夹肉和蔬菜。|A baguette sandwich filled with meat and vegetables."]],
+TH:[["トムヤムクン||冬阴功汤|tom yum goong","えびが入った、すっぱくてからいスープです。|放虾的酸辣汤。|A sour and spicy soup with shrimp."],
+    ["マンゴー・スティッキーライス||芒果糯米饭|mango sticky rice","あまいもち米とマンゴーに、ココナッツミルクをかけます。|甜糯米配芒果，淋椰奶。|Sweet sticky rice with mango and coconut milk."]],
+SG:[["チキンライス||海南鸡饭|Hainanese chicken rice","鶏のスープで炊いたごはんに、ゆでた鶏をのせます。|用鸡汤煮的米饭配白切鸡。|Rice cooked in chicken broth, served with poached chicken."],
+    ["チリクラブ||辣椒螃蟹|chili crab","あまからいソースのカニで、ソースにパンをつけて食べます。|甜辣酱汁的螃蟹，用小馒头蘸酱吃。|Crab in a sweet and spicy sauce. Dip buns into the sauce."]],
+NZ:[["キウイフルーツ||猕猴桃|kiwifruit","もとは中国の果物ですが、ニュージーランドで育てられて世界に広まりました。|原产中国，在新西兰培育后推广到全世界。|Originally from China, it was developed in New Zealand and spread around the world."],
+    ["ハンギ||毛利地窑烤|hāngī","マオリの料理で、地面にあなをほり、あつい石で肉や野菜をむし焼きにします。|毛利人的料理，在地下挖坑，用热石头焖熟肉和蔬菜。|A Māori meal of meat and vegetables cooked on hot stones in an earth pit."]],
+AE:[["ルカイマット||卢凯马特（甜炸球）|luqaimat","小さい揚げだんごに、デーツのシロップをかけたおかしです。|小炸面球淋椰枣糖浆的甜点。|Small fried dough balls drizzled with date syrup."],
+    ["ハリース||哈里斯（麦肉粥）|harees","小麦と肉を長い時間にこんだ、おかゆのような料理です。|小麦和肉长时间炖煮的粥状料理，斋月常吃。|A porridge-like dish of wheat and meat cooked for a long time."]],
+EG:[["コシャリ||科沙丽|koshari","ごはん、パスタ、豆にトマトソースをかけた国民食です。|米饭、意面、扁豆混合淋番茄酱，是埃及的国民美食。|Rice, pasta and lentils with tomato sauce, Egypt's national dish."],
+    ["ターメイヤ||埃及炸豆丸|ta'ameya","そら豆で作るコロッケで、朝ごはんによく食べます。|用蚕豆做的炸丸子，常当早餐吃。|Fritters made from fava beans, often eaten for breakfast."]],
+KE:[["ウガリ||乌伽黎|ugali","トウモロコシの粉をねった主食で、手で食べます。|玉米粉做的主食，用手捏着吃。|A staple made from maize flour, eaten by hand."],
+    ["ニャマチョマ||烤肉|nyama choma","スワヒリ語で「焼いた肉」という意味の料理です。|斯瓦希里语里「烤肉」的意思。|Its name means grilled meat in Swahili."]],
+
+ZA:[["ブラーイ||南非烧烤|braai","南アフリカのバーベキューで、家族や友だちと楽しみます。|南非式烧烤，家人朋友聚会必备。|South African barbecue, enjoyed with family and friends."],
+    ["ルイボスティー||路易波士茶|rooibos tea","南アフリカだけで育つ植物から作る、赤いお茶です。カフェインが入っていません。|只在南非生长的植物做的红色茶，不含咖啡因。|A red tea from a plant that grows only in South Africa. It has no caffeine."]],
+NG:[["ジョロフライス||乔洛夫饭|jollof rice","トマトとスパイスで炊いた、赤いごはんです。|用番茄和香料煮的红色米饭。|Red rice cooked with tomatoes and spices."],
+    ["スヤ||苏亚烤肉串|suya","ピーナッツのスパイスをまぶした、からい肉のくしやきです。|撒花生香料粉的辣烤肉串。|Spicy grilled meat skewers coated with peanut spice."]],
+GR:[["ギリシャヨーグルト||希腊酸奶|Greek yogurt","水分をぬいた、こくのあるヨーグルトで、はちみつをかけて食べます。|滤掉水分的浓稠酸奶，淋蜂蜜吃。|Thick strained yogurt, eaten with honey."],
+    ["ムサカ||穆萨卡|moussaka","なすとひき肉をかさねて、ホワイトソースをかけて焼きます。|茄子和肉末一层层叠起来，浇白酱烤。|Layers of eggplant and minced meat baked with white sauce."]],
+SE:[["ミートボール||瑞典肉丸|Swedish meatballs","クリームソースと、こけもものジャムをそえて食べます。|配奶油酱和越橘果酱吃。|Served with cream sauce and lingonberry jam."],
+    ["シナモンロール||肉桂卷|cinnamon bun","スウェーデンには「シナモンロールの日」があります。|瑞典有「肉桂卷日」（10月4日）。|Sweden even has a Cinnamon Bun Day on October 4."]],
+AR:[["アサード||阿根廷烤肉|asado","牛肉をじっくり焼く、アルゼンチンのバーベキューです。|慢慢炭烤牛肉的阿根廷式烧烤。|Argentine barbecue with slow-grilled beef."],
+    ["ドゥルセ・デ・レチェ||牛奶焦糖酱|dulce de leche","牛乳とさとうをにつめた、キャラメルのようなクリームです。|牛奶加糖熬成的焦糖酱。|A caramel-like spread made by slowly cooking milk and sugar."]],
+CL:[["エンパナーダ||恩潘纳达|empanada","肉や玉ねぎが入った、半月の形のパイです。|里面包肉和洋葱的半月形馅饼。|A half-moon pastry filled with meat and onion."],
+    ["クラント||库兰托|curanto","チロエ島の料理で、地面のあなで貝や肉をむし焼きにします。|奇洛埃岛的料理，在地坑里焖烤贝类和肉。|A dish from Chiloé Island, with shellfish and meat cooked in an earth pit."]]
+};
+
+})();
