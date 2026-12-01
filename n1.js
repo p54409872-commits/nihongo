@@ -283,6 +283,24 @@ function showQ(){
   }).join("");
   view(head + body + (ask ? '<div class="muted">' + ask + '</div>' : '') + opts + '<div id="n1-fb"></div>');
 }
+// 答完后：句子意思 + 单词 + 每个选项的读音、意思、什么时候用、类似说法
+function noteHtml(q, right, k){
+  var N = (window.N1NOTE || {})[q.id] || {}, G = window.N1GRAM || {}, out = "";
+  if (N.zh) out += '<div class="row"><span class="lbl">句子意思</span>' + h(N.zh) + '</div>';
+  if (N.w) out += '<div class="row"><span class="lbl">单词</span><b>' + h(N.w.w) + '</b>' + (N.w.r ? '（' + h(N.w.r) + '）' : '') + '＝' + h(N.w.m) +
+    (N.w.s ? '<div class="muted">类似说法：' + h(N.w.s) + '</div>' : '') + '</div>';
+  var items = q.o.map(function(txt, i){ return (N.o && N.o[i]) || (q.t === "g1" ? G[txt] : null); });
+  if (items.some(function(x){ return x; })) {
+    out += '<div class="note" style="line-height:1.9"><b>选项逐个看</b>' + items.map(function(x, i){
+      if (!x) return "";
+      var mk = i === right ? '✅ ' : (i === k ? '❌ ' : '・');
+      return '<div style="margin-top:6px">' + mk + '<b>' + h(x.w || q.o[i]) + '</b>' + (x.r ? '（' + h(x.r) + '）' : '') + (x.m ? '：' + h(x.m) : '') +
+        (x.u ? '<div class="muted">　什么时候用：' + h(x.u) + '</div>' : '') +
+        (x.s ? '<div class="muted">　类似说法：' + h(x.s) + '</div>' : '') + '</div>';
+    }).join("") + '</div>';
+  }
+  return out;
+}  
 function answer(k){
   if (!ses || ses.done) return;
   ses.done = true;
@@ -324,7 +342,7 @@ function answer(k){
   } else if (q.t.charAt(0) === "l") {
     extra = '<details class="tip" open><summary>听力原文</summary><div class="tipb">' + scriptHtml(q, true) + '</div></details>';
   }
-  $n("n1-fb").innerHTML = (good ? '<div class="ok-h">✅ 正确！</div>' : '<div class="ng-h">❌ 正确答案是「' + h(q.o[right]) + '」</div>') + extra +
+  $n("n1-fb").innerHTML = (good ? '<div class="ok-h">✅ 正确！</div>' : '<div class="ng-h">❌ 正确答案是「' + h(q.o[right]) + '」</div>') + extra + noteHtml(q, right, k) +
     (q.ex ? '<div class="note"><b>解析</b>　' + h(q.ex) + '</div>' : '') +
     (q.trap ? '<div class="diag"><b>⚠️ 易错点</b>　' + h(q.trap) + '</div>' : '') +
 
