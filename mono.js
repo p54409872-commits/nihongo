@@ -231,7 +231,7 @@ function $m(id){ return document.getElementById(id); }
 function h(s){ return (typeof esc === "function") ? esc(String(s)) : String(s).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; }); }
 function money(x){ x = Math.round(x); return (x < 0 ? "-" : "") + Math.abs(x).toLocaleString(); }
 function shuf(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function rpick(a){ return a[Math.floor(Math.random() * a.length)]; }
+function X(name){ var m = window.MONO_X, f = m && m[name]; if (typeof f !== "function") return null; try { return f.apply(null, Array.prototype.slice.call(arguments, 1)); } catch(e){ console.error(e); return null; } }
 
 function oid(){ return otherId(); }
 function pidx(id){ return PROFILES.findIndex(function(p){ return p.id === id; }); }
@@ -641,7 +641,7 @@ var FATE = [
     finish("🎁 你送给 " + h(nameOf(oid())) + " 2 次掷骰子机会。好朋友一起进步！"); }},
   {t:"🍜 请客吃拉面", d:"请{O}吃拉面，付给她 300。", f:function(){ payO(300); log("🍜 请客 -300"); finish("🍜 请 " + h(nameOf(oid())) + " 吃了拉面，-300。"); }},
   {t:"🤒 感冒看医生", d:"付医药费 200。", f:function(){ M.cash -= 200; log("🤒 看医生 -200"); finish("🤒 看医生花了 200，多喝热水！"); }},
-  {t:"⬅️ 迷路了", d:"后退 3 步。", f:function(){ M.pos = (M.pos - 3 + N) % N; renderStrip(); log("⬅️ 后退 3 步"); land(false); }},
+  {t:"⬅️ 迷路了", d:"后退 3 步。", f:function(){ M.pos = Math.max(0, M.pos - 3); renderStrip(); log("⬅️ 后退 3 步"); land(false); }},
   {t:"⚖️ 易混淆挑战", d:"答对 +300，答错 0。", f:function(){ quiz(1, 300, "conf", "⚖️ 易混淆挑战"); }}
 ];
 function drawCard(list, head, extra){
@@ -842,8 +842,9 @@ function spotHead(i){
   if (!s) return '<div class="qhead">' + sp.e + ' ' + sp.n + '</div>';
   return '<div class="qhead">' + sp.e + ' ' + sp.n + ' · ' + h(s.n) + '</div><div>' + h(s.i) + '</div>' + wordHtml(s.w);
 }
-function land(passed){
+function land(passed, skip){
   var b = B[M.pos]; lock = true; refresh();
+  if (!skip && X("land", M.pos, passed)) return;
   var extra = passed && M.rateWin ? '<div class="cheer">🏁 你经过了起点，而且 ' + h(nameOf(oid())) + ' 的圈数不比你少，现在可以调整过路费税率（关掉这一步后点 ⚙️ 税率，下次掷骰子前有效）。</div>' : '';
   if (b.t === "cap") return landCap(b.c, extra);
   if (b.t === "city") return landCity(b.c, b.j, extra);
@@ -875,12 +876,12 @@ function capHead(ci){
     wordHtml(c.cap.w) + '<div class="muted">世界 GDP 第 ' + rank(ci) + ' 名 · 地价 ' + money(price(ci)) + '</div>';
 }
 function landCap(ci, extra){
-  var ow = ownerOf(ci), p = price(ci), hd = capHead(ci) + extra;
+  var ow = ownerOf(ci), bf = X("buy", ci) || {f:1, n:""}, p = Math.round(price(ci) * bf.f), hd = capHead(ci) + extra;
   if (!ow) {
     var can = myCash() >= p;
-    return ev(hd + '<div class="row">这座首都还没有主人，要买下吗？' + (can ? '' : '<br><span class="err">钱不够（现在有 ' + money(myCash()) + '）</span>') + '</div>', [
+    return ev(hd + (bf.n ? '<div class="hint">' + bf.n + '</div>' : '') + '<div class="row">这座首都还没有主人，要买下吗？' + (can ? '' : '<br><span class="err">钱不够（现在有 ' + money(myCash()) + '）</span>') + '</div>', [
       {t:"买下（" + money(p) + "）", main:1, dis:!can, f:function(){
-        M.cash -= p; M.own[ci] = {t:Date.now(), inv:[]}; log("🏠 买下 " + C[ci].cap.n + " -" + money(p)); burst();
+        M.cash -= p; M.own[ci] = {t:Date.now(), inv:[]}; X("bought", ci); log("🏠 买下 " + C[ci].cap.n + " -" + money(p)); burst();
         finish('🎉 恭喜！<b>' + h(C[ci].cap.n) + '</b> 是你的了！以后 ' + h(nameOf(oid())) + ' 路过要付过路费。<br>走到这里或这个国家的城市时，可以追加投资，让过路费更贵。'); }},
       {t:"不买", f:function(){ finish("没有买，继续旅行。"); }}]);
   }
@@ -889,20 +890,30 @@ function landCap(ci, extra){
       {t:"💼 追加投资", main:1, f:function(){ investPanel(ci); }},
       {t:"先不投资", f:function(){ finish("下次再来投资。"); }}]);
   }
-  var r = rateEff(), net = netOf(O, ci), toll = Math.max(1, Math.round(net * r / 100));
-  payO(toll); log("💸 在 " + C[ci].cap.n + " 付过路费 " + money(toll));
-  var msg = hd + '<div class="diag">这是 ' + h(nameOf(oid())) + ' 的首都！净资产 ' + money(net) + ' × ' + r + '% = 过路费 <b>' + money(toll) + '</b></div>';
-  if (myCash() < 0) msg += '<div class="hint">钱不够，变成欠银行 ' + money(-myCash()) + '（每天 1% 利息）。现在<b>每答对 1 题就 +100</b>，快去做题还债！也可以向 ' + h(nameOf(oid())) + ' 借钱（每天 0.5%，当天做满 ' + CFG.GOAL + ' 题免息）。</div>';
-  buyoutOffer(ci, msg);
+  var r = rateEff(), net = netOf(O, ci), tm = X("toll", ci) || {f:1, n:""};
+  var base = Math.max(1, Math.round(net * r / 100 * tm.f));
+  function pay(mul, note){
+    var toll = Math.round(base * mul);
+    if (toll > 0) payO(toll);
+    log("💸 在 " + C[ci].cap.n + " 付过路费 " + money(toll));
+    var msg = hd + '<div class="diag">这是 ' + h(nameOf(oid())) + ' 的首都！净资产 ' + money(net) + ' × ' + r + '%' +
+      (tm.f !== 1 ? ' × ' + tm.f : '') + (mul !== 1 ? ' × ' + mul : '') + ' = 过路费 <b>' + money(toll) + '</b></div>' +
+      (tm.n ? '<div class="hint">' + tm.n + '</div>' : '') + (note || '');
+    if (myCash() < 0) msg += '<div class="hint">钱不够，变成欠银行 ' + money(-myCash()) + '（每天 1% 利息）。现在<b>每答对 1 题就 +100</b>，快去做题还债！也可以向 ' + h(nameOf(oid())) + ' 借钱（每天 0.5%，当天做满 ' + CFG.GOAL + ' 题免息）。</div>';
+    buyoutOffer(ci, msg);
+  }
+  if (X("grab", ci, base, hd, pay)) return;
+  pay(1, "");
 }
 
 // ===== 收购对方的首都 =====
-function bpOf(ci){ return Math.round(netOf(O, ci) * (1 + CFG.BUYOUT_PREMIUM)); }
+function bpF(ci){ var x = X("buyout", ci); return (1 + CFG.BUYOUT_PREMIUM) * (x ? x.f : 1); }
+function bpOf(ci){ return Math.round(netOf(O, ci) * bpF(ci)); }
 function buyoutOffer(ci, msg){
   M.buyRight = {ci:ci, t:Date.now()};
   var p = bpOf(ci), mc = myCash(), on = h(nameOf(oid())), gap = p - mc;
   var html = msg + '<div class="task">🤝 <b>你可以收购这座首都！</b><br>' +
-    '收购价 = 净资产 ' + money(netOf(O, ci)) + ' × ' + Math.round((1 + CFG.BUYOUT_PREMIUM) * 100) + '% = <b>' + money(p) + '</b><br>' +
+    '收购价 = 净资产 ' + money(netOf(O, ci)) + ' × ' + Math.round(bpF(ci) * 100) + '% = <b>' + money(p) + '</b><br>' +
     '必须连同里面的投资一起买，一次付清，不能分期。<br>你现在有 ' + money(mc) + '。' +
     (gap > 0 ? '还差 <b>' + money(gap) + '</b>：可以向银行借高利贷补上（最多 ' + money(CFG.BUYOUT_BANK_MAX) + '，每天 1%），或者先向 ' + on + ' 借钱。' : '') +
     '<br><span class="muted">收购权到你下次掷骰子前都有效。</span></div>';
@@ -971,7 +982,7 @@ function investPanel(ci){
     [500, 1000, 2000, 5000].map(function(a){
       return {t:"投 " + money(a), dis:myCash() < a, f:function(){
         var k = $m("mo-ind").value; lastInd = k;
-        M.cash -= a; own.inv.push({k:k, amt:a, val:a});
+       var bon = X("invest", a) || 0; M.cash -= a; own.inv.push({k:k, amt:a, val:a + bon}); if (bon) toast("🔥 涨租投资圈：银行额外送 " + money(bon));
         log("💼 " + C[ci].cap.n + " 投资" + IND[k].n + " " + money(a)); saveM(); investPanel(ci); }};
     }).concat([{t:"完成", main:1, f:function(){ finish("投资完成！" + h(C[ci].cap.n) + " 净资产 " + money(netOf(M, ci)) + "。"); }}]));
   $m("mono-ev").querySelectorAll("[data-sell]").forEach(function(x){
@@ -1090,8 +1101,20 @@ function hideTravel(){
 }
 
 // 给地图用：把大富翁的状态开放出去（只读）
-window.MONO = {st:function(){ return (M && ready) ? {M:M, O:O, B:B, C:C, N:N, me:curPid, other:oid(), owner:ownerOf, tileName:tileName,
-  ll:tileLL, sp:SP, spot:function(i){ return SPOT_AT[i] || null; }} : null; }};
+window.MONO = {
+  st:function(){ return (M && ready) ? {M:M, O:O, B:B, C:C, N:N, me:curPid, other:oid(), owner:ownerOf, tileName:tileName,
+    ll:tileLL, sp:SP, spot:function(i){ return SPOT_AT[i] || null; }} : null; },
+  ready:function(){ return !!(M && ready); },
+  me:function(){ return M; }, other:function(){ return O; },
+  B:B, C:C, N:N,
+  pid:function(){ return curPid; }, oid:oid, nameOf:function(id){ return nameOf(id); }, pidx:pidx,
+  owner:ownerOf, price:price, net:netOf, money:money, h:h,
+  ev:ev, finish:finish, home:evHome, refresh:refresh, save:saveM, toast:toast, burst:burst,
+  addDice:addDice, log:log, makeQ:makeQ, renderStrip:renderStrip, isOpen:isOpen,
+  walk:walk, land:function(p){ land(!!p); }, cont:function(p){ land(!!p, true); },
+  lock:function(v){ lock = !!v; refresh(); },
+  busy:function(){ return busy || lock; }
+};
 
 // ===== 主循环 =====
 setInterval(function(){
