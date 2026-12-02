@@ -173,11 +173,10 @@ function pathStart(o){
   const i=curItem(),d=itemOf(i);
   const passed=PATH.map((p,k)=>k).filter(k=>itemOf(k).passed);
   const due=dueList();
-
-  if(itemLocked(i)){
-    if(due.length) return startReview(due[0]);
-    if(passed.length) return pathQuestion(pick(passed),o,true);
-    return showCls(o,pick(pathVerbs(0)));
+  // 选了已经通关的关卡：不再考试，直接复习这一关
+  if(d.passed){
+    if(due.length&&Math.random()<0.35) return startReview(due[0]);
+    return pathQuestion(i,o,true);
   }
   if(d.done>=pT()) return showTestReady(i);
   if(due.length&&Math.random()<0.35) return startReview(due[0]);
@@ -277,8 +276,9 @@ function endPTest(){
     d.passed=true;
     d.passDate=today();
     const nx=PATH[i+1];
+    if(nx&&pathState().sel===i) pathState().sel=i+1;
     h=`<div class="ok-h">🎉 得分 ${score}/${total}，「${item.n}」通关！</div>
-      <p>${nx?(nx.l>pcfg().lesson?`下一关「${nx.n}」在课本第 ${nx.l} 课，等课本学到了再来挑战。这段时间会帮你复习学过的内容。`:`下一关：「${nx.n}」（${nx.lv}）。${esc(pname())}太棒了，继续加油！`):"全部关卡都完成了！"}</p>`;
+      <p>${nx?`下一关：「${nx.n}」（${nx.lv}・${nx.l>50?"N3":"第"+nx.l+"课"}）。${esc(pname())}太棒了，继续加油！`:"全部关卡都完成了！"}</p>`;
     confetti();
   }
   save();
@@ -319,6 +319,7 @@ window.topLabel=function(){
 const _pickSmartBeforePath=window.pickSmart;
 window.pickSmart=function(){
   if(!isPath()) return _pickSmartBeforePath();
+  if(typeof pathState().sel==="number") return {type:"path"};
   if(itemOf(curItem()).passed) return _pickSmartBeforePath();
   return {type:"path"};
 };
@@ -424,23 +425,22 @@ window.renderDash=function(){
   if(p){
     const c=pcfg(),i=curItem(),d=itemOf(i),item=PATH[i];
     let status;
-    if(d.passed) status="✓ 全部通关";
-    else if(itemLocked(i)) status=`🔒 等课本学到第 ${item.l} 课再解锁，现在先复习学过的内容`;
+    if(d.passed) status="✓ 这一关已经通关，现在是复习模式（可以在上面换别的关卡）";
     else if(d.done>=pT()) status="📝 可以参加模拟测试了";
     else status=`练习 ${d.done}/${pT()} ｜ 今天新题 ${dayN(d)}/${pD()}`;
     h+=`<div class="pathbox">
       <div class="pcfg">
         <label>课本进度：<select onchange="setPcfg('lesson',this.value)">${Array.from({length:51},(x,k)=>k+1).map(n=>`<option value="${n}" ${n===c.lesson?"selected":""}>${n===51?"初级学完（TRY N3）":"第 "+n+" 课"}</option>`).join("")}</select></label>
+        <label>当前关卡：<select onchange="setPItem(this.value)">${PATH.map((it,k)=>`<option value="${k}" ${k===i?"selected":""}>${itemOf(k).passed?"✅ ":""}${k+1}. ${it.n}（${it.l>50?"N3":"第"+it.l+"课"}）</option>`).join("")}</select></label>
         <label>每个语法练习量：<select onchange="setPcfg('target',this.value)">${[80,120,200].map(n=>`<option value="${n}" ${n===c.target?"selected":""}>${n}题</option>`).join("")}</select></label>
         <label>每天新题：<select onchange="setPcfg('day',this.value)">${[15,20,30,40].map(n=>`<option value="${n}" ${n===c.day?"selected":""}>${n}题</option>`).join("")}</select></label>
       </div>
-      <b>当前关卡 ${i+1}/${PATH.length}：「${item.n}」（${item.lv}・第 ${item.l>50?"N3":item.l} 课）</b><br>${status}${d.tries?` ｜ 已重练 ${d.tries} 次`:""}
+      <b>当前关卡 ${i+1}/${PATH.length}：「${item.n}」（${item.lv}・${item.l>50?"N3":"第 "+item.l+" 课"}）</b><br>${status}${d.tries?` ｜ 已重练 ${d.tries} 次`:""}
       <div class="barw"><div style="width:${Math.min(100,d.done/pT()*100)}%"></div></div>
-      <details><summary>查看全部关卡</summary>${PATH.map((it,k)=>{
-
+      <details><summary>查看全部关卡（点一下就切换到那一关）</summary>${PATH.map((it,k)=>{
         const x=itemOf(k);
-        const icon=x.passed?"✅":itemLocked(k)?"🔒":k===i?"▶️":"⬜";
-        return `<div class="pitem">${icon} ${k+1}. ${it.n}（${it.l>50?"TRY N3":"第"+it.l+"课"}）${x.passed?" 通关":k===i&&!itemLocked(k)?` ${x.done}/${pT()}`:""}</div>`;
+        const icon=x.passed?"✅":k===i?"▶️":"⬜";
+        return `<div class="pitem" style="cursor:pointer" onclick="setPItem(${k})">${icon} ${k+1}. ${it.n}（${it.l>50?"TRY N3":"第"+it.l+"课"}）${x.passed?" 通关":` ${x.done}/${pT()}`}</div>`;
       }).join("")}</details></div>`;
   }
   $("dash").insertAdjacentHTML("beforeend",h);
