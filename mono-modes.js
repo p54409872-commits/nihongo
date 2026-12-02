@@ -135,7 +135,10 @@ var QT = {
   tour:["{C}にある観光スポットはどれですか。","{K}に ある かんこうスポットは どれですか。","下面哪个景点在{Z}？","Which of these sights is in {E}?"],
   food:["{C}の名物はどれですか。","{K}の めいぶつは どれですか。","下面哪个是{Z}的特色美食？","Which of these is a famous food from {E}?"],
   study:["{C}にある大学はどれですか。","{K}に ある だいがくは どれですか。","下面哪所大学在{Z}？","Which of these universities is in {E}?"],
-  park:["{C}にあるテーマパークはどれですか。","{K}に ある テーマパークは どれですか。","下面哪个乐园在{Z}？","Which of these theme parks is in {E}?"]
+   park:["{C}にあるテーマパークはどれですか。","{K}に ある テーマパークは どれですか。","下面哪个乐园在{Z}？","Which of these theme parks is in {E}?"],
+  movie:["{C}で作られた映画はどれですか。","{K}で つくられた えいがは どれですか。","下面哪部电影来自{Z}？","Which of these films is from {E}?"],
+  animal:["{C}にすんでいる動物はどれですか。","{K}に すんでいる どうぶつは どれですか。","下面哪种动物生活在{Z}？","Which of these animals lives in {E}?"],
+  star:["{C}出身の有名人はどれですか。","{K}しゅっしんの ゆうめいじんは どれですか。","下面哪位名人来自{Z}？","Which of these famous people is from {E}?"]
 };
 function fill(t, id){ var c = cn(id), zh = A().C[cIdx(id)].n; return t.replace("{C}", c.ja).replace("{K}", c.k).replace("{Z}", zh).replace("{E}", c.en); }
 function opt4(x){ return {ja:x[0], k:x[1] || "", zh:x[2] || "", en:x[3] || ""}; }
