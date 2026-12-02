@@ -90,3 +90,5 @@ RU:[["マリア・シャラポワ||玛丽亚·莎拉波娃|Maria Sharapova","200
 NL:[["マックス・フェルスタッペン||马克斯·维斯塔潘|Max Verstappen","2021年から2024年まで、4年連続でF1チャンピオンになったドライバーです。|2021年到2024年连续4年获得F1世界冠军的车手。|An F1 driver who won four straight world titles from 2021 to 2024."]],
 AU:[["イアン・ソープ||伊恩·索普|Ian Thorpe","オリンピックで金メダルを5個とった水泳選手です。|奥运会获得5枚金牌的游泳运动员。|A swimmer who won five Olympic gold medals."]]
 };
+
+})();
