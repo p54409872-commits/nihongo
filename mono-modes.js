@@ -1,8 +1,8 @@
 // mono-modes.js — 大富翁：每圈换规则、套圈和经济危机、随机事件、三语题目（日语优先，可翻译）
-// 依赖：mono.js（window.MONO 接口和 window.MONO_X 钩子）、mono-world.js（window.MW 数据）
+// 依赖：mono.js（window.MONO 接口和 window.MONO_X 钩子）、mono-world.js / mono-world2.js（window.MW 数据）
 (function(){
 
-var DAY = 86400000, COOP_DAYS = 3, EV_MAX = 2, EV_P = 0.2, PER_OK = 300, ALL_OK = 500, COOP_COIN = 800;
+var DAY = 86400000, COOP_DAYS = 3, EV_MAX = 2, EV_P = 0.2, PER_OK = 300, ALL_OK = 500, COOP_COIN = 800, DISNEY_COIN = 3000;
 
 var THEMES = {
   rent:    {e:"🔥", n:"涨租投资圈", d:"别人停在你的首都，过路费 ×2；你追加投资时，银行额外送 20%。"},
@@ -10,9 +10,9 @@ var THEMES = {
   coop:    {e:"🤝", n:"合作圈", d:"向对方发起合作挑战。两人都答对、而且偷偷选了一样的奖励，才能一起拿到；选得不一样就谈崩了。对方有 3 天时间回应。"},
   tour:    {e:"📸", n:"旅游圈", d:"停在一个国家时，回答当地景点和打卡地的题。每答对一题 +300，3 题全对可以选 🎲+1 或 💰+500。", data:1},
   food:    {e:"🍜", n:"美食圈", d:"停在一个国家时，回答当地美食和特别味道的题。每答对一题 +300，3 题全对可以选 🎲+1 或 💰+500。", data:1},
-  work:    {e:"🏪", n:"打工圈", soon:1},
-  study:   {e:"🎓", n:"留学圈", soon:1},
-  park:    {e:"🎢", n:"游乐场圈", soon:1},
+  study:   {e:"🎓", n:"留学圈", d:"停在一个国家时，回答当地有名大学的题，了解建校年份和世界排名。每答对一题 +300，3 题全对可以选 🎲+1 或 💰+500。", data:1},
+  work:    {e:"🏪", n:"打工圈", d:"停在一个国家时可以去打工：选一份当地的工作，回答 3 道店员场景对话题。报酬拿时薪（每个国家不一样），3 题全对也可以改拿 🎲+1。", need:"WORK"},
+  park:    {e:"🎢", n:"游乐场圈", d:"停在一个国家时寻找当地的乐园，先找迪士尼！答对「在哪个国家」就算找到。找齐全世界 7 座迪士尼奖励 💰3000 + 🎲2。", need:"PARK"},
   movie:   {e:"🎬", n:"电影圈", soon:1},
   animal:  {e:"🐼", n:"动物圈", soon:1},
   star:    {e:"⭐", n:"追星圈", soon:1}
@@ -22,8 +22,8 @@ var CR = {
   B:{n:"地价下跌", d:"对方可以用净资产的 72% 收购你的首都（平时是 120%）"},
   C:{n:"物价上涨", d:"你买新首都要多付 20%"}
 };
-// [日语, 假名, 中文, 英语, 价值]
 var TREAS = [["金貨","きんか","金币","gold coins",800],["銀","ぎん","银子","silver",1200],["金","きん","金子","gold",2000],["ダイヤモンド","","钻石","diamonds",3000]];
+var JOBE = {shop:"🏪", hotel:"🏨", food:"🍽️"};
 
 var noEv = false, trOn = false;
 
@@ -47,8 +47,26 @@ function th(P){ var lr = curLR(P); return lr ? THEMES[lr.k].e + " " + THEMES[lr.
 function news(s){ var M = A().me(); M.news = (M.news || []).concat([s]); A().log(s.replace(/<[^>]+>/g, "")); A().toast(s.replace(/<[^>]+>/g, "")); }
 function touch(){ try { if (typeof today === "function") A().me().lastAct = today(); } catch(e){} }
 
-function hasData(k){ var T = (MW().T || {})[k]; return !!(T && Object.keys(T).length); }
-function avail(){ return Object.keys(THEMES).filter(function(k){ var t = THEMES[k]; return !t.soon && (!t.data || hasData(k)); }); }
+// 题库：tour/food/study 在 MW.T 里；park 从 MW.PARK 转换
+function poolOf(kind){
+  if (kind === "park") {
+    var P = MW().PARK || {}, o = {};
+    Object.keys(P).forEach(function(k){ o[k] = P[k].map(function(p){ return [p[0], p[3]]; }); });
+    return o;
+  }
+  return ((MW().T || {})[kind]) || {};
+}
+function items(kind, id){ return poolOf(kind)[id] || []; }
+function hasData(k){ return Object.keys(poolOf(k)).length > 0; }
+function avail(){
+  return Object.keys(THEMES).filter(function(k){
+    var t = THEMES[k];
+    if (t.soon) return false;
+    if (t.data) return hasData(k);
+    if (t.need) return !!MW()[t.need];
+    return true;
+  });
+}
 
 // 国家、地区、地名
 function cn(id){ var x = sp((MW().CN || {})[id]); return {ja:x[0] || id, k:x[1] || x[0] || id, en:x[2] || id, r:x[3] || ""}; }
@@ -59,7 +77,6 @@ function place(i){
   var x = sp(arr[b.t === "cap" ? 0 : b.j + 1]);
   return {ja:x[0], k:x[1] || x[0], en:x[2] || x[0], zh:b.t === "cap" ? c.cap.n : c.cs[b.j].n, id:c.id};
 }
-function items(kind, id){ return (((MW().T || {})[kind]) || {})[id] || []; }
 function near(a, b){
   if (cn(a).r === cn(b).r) return true;
   var N = MW().NEAR || {};
@@ -94,7 +111,6 @@ document.addEventListener("click", function(e){
 }, true);
 
 function tools(){ return '<div class="btns" style="margin:4px 0"><button class="mini" data-mmtr>🈯 翻译</button> <button class="mini" data-mmkana>あ 读音</button></div>'; }
-// q = [日语, 假名, 中文, 英语]
 function qBlock(q){
   return '<div class="mm-ja" style="font-size:19px;margin-top:6px">' + H(q[0]) + ' <button class="mini" data-mmsay="' + H(q[0]) + '">🔊</button></div>' +
     (q[1] && q[1] !== q[0] ? '<div class="mm-kana">' + H(q[1]) + '</div>' : '') +
@@ -117,12 +133,14 @@ function paint(inner){
 // ===== 出题 =====
 var QT = {
   tour:["{C}にある観光スポットはどれですか。","{K}に ある かんこうスポットは どれですか。","下面哪个景点在{Z}？","Which of these sights is in {E}?"],
-  food:["{C}の名物はどれですか。","{K}の めいぶつは どれですか。","下面哪个是{Z}的特色美食？","Which of these is a famous food from {E}?"]
+  food:["{C}の名物はどれですか。","{K}の めいぶつは どれですか。","下面哪个是{Z}的特色美食？","Which of these is a famous food from {E}?"],
+  study:["{C}にある大学はどれですか。","{K}に ある だいがくは どれですか。","下面哪所大学在{Z}？","Which of these universities is in {E}?"],
+  park:["{C}にあるテーマパークはどれですか。","{K}に ある テーマパークは どれですか。","下面哪个乐园在{Z}？","Which of these theme parks is in {E}?"]
 };
 function fill(t, id){ var c = cn(id), zh = A().C[cIdx(id)].n; return t.replace("{C}", c.ja).replace("{K}", c.k).replace("{Z}", zh).replace("{E}", c.en); }
 function opt4(x){ return {ja:x[0], k:x[1] || "", zh:x[2] || "", en:x[3] || ""}; }
 function itemQ(kind, id, it){
-  var T = (MW().T || {})[kind] || {}, pool = [];
+  var T = poolOf(kind), pool = [];
   Object.keys(T).forEach(function(k){ if (k !== id && !near(id, k)) T[k].forEach(function(x){ pool.push(sp(x[0])); }); });
   var right = sp(it[0]), seen = {}, ds = []; seen[right[0]] = 1;
   shuf(pool).forEach(function(x){ if (!seen[x[0]] && ds.length < 3) { seen[x[0]] = 1; ds.push(x); } });
@@ -143,14 +161,14 @@ function placeQ(i){
     x:[p.ja + (p.k !== p.ja ? "（" + p.k + "）" : ""), "「" + p.zh + "」的日语是「" + p.ja + "」", p.en + " is 「" + p.ja + "」 in Japanese."]};
 }
 
-// 三语题（日语优先）
+// 三语题（日语优先）。end(答对数, 题数, 每题对错)
 function triQuiz(title, qs, end){
   qs = qs.filter(function(q){ return q; });
-  if (!qs.length) return end(0, 0);
+  if (!qs.length) return end(0, 0, []);
   A().lock(true);
-  var i = 0, ok = 0;
+  var i = 0, ok = 0, res = [];
   (function nx(){
-    if (i >= qs.length) return end(ok, qs.length);
+    if (i >= qs.length) return end(ok, qs.length, res);
     var q = qs[i], ord = shuf(q.o.map(function(_, k){ return k; }));
     var e = paint('<div class="qtop">' + H(title) + ' · 第 ' + (i + 1) + ' / ' + qs.length + ' 题</div>' + tools() + (q.big || '') + qBlock(q.q) +
       ord.map(function(k){ return '<button class="opt mm-o" data-k="' + k + '">' + oHtml(q.o[k]) + '</button>'; }).join("") + '<div id="mm-fb"></div>');
@@ -159,6 +177,7 @@ function triQuiz(title, qs, end){
       b.onclick = function(){
         if (b.disabled) return;
         var right = +b.dataset.k === q.a; if (right) ok++;
+        res[i] = right;
         touch();
         e.querySelectorAll(".mm-o").forEach(function(x){ x.disabled = true; if (+x.dataset.k === q.a) x.classList.add("right"); });
         if (!right) b.classList.add("wrong");
@@ -338,21 +357,98 @@ function coopResolve(){
   return ch;
 }
 
+// ===== 🏪 打工 =====
+function jobQ(x){ return {q:sp(x.q), o:x.o.map(function(s){ return opt4(sp(s)); }), a:0, x:sp(x.x)}; }
+function stepWork(next, pos){
+  var a = A(), M = a.me(), lr = M.lr, id = cid(pos), c = a.C[cIdx(id)], W = (MW().WORK || {})[id];
+  lr.done = lr.done || {}; lr.done[id] = 1; save();
+  var jobs = W.j.map(function(s){ var p = s.split(":"), n = sp(p[1]); return {t:p[0], ja:n[0], zh:n[1]}; });
+  var html = '<div class="qtop">🏪 打工圈</div><div style="font-size:18px;margin:6px 0">' + c.f + ' ' + H(c.n) + '</div>' +
+    '<div class="note">💴 ' + H(W.w) + '<div class="muted">工资是 2026 年的法定最低工资；人民币按 2026 年 11 月汇率换算，仅供参考</div></div>' +
+    '<div>选一份工作，回答 3 道场景对话题。时薪：每答对一题 <b>+' + money(W.c) + '</b>；3 题全对也可以改拿 🎲+1。</div>';
+  a.ev(html, jobs.map(function(j, i){
+    return {t:JOBE[j.t] + " " + j.zh + "（" + j.ja + "）", main:i === 0, f:function(){ workQuiz(j, W, next); }};
+  }).concat([{t:"不打工", f:next}]));
+}
+function workQuiz(j, W, next){
+  var lv = A().pidx(A().pid()) === 0 ? "e" : "h";
+  var bank = ((MW().JOBQ || {})[j.t] || {})[lv] || [];
+  var qs = shuf(bank).slice(0, 3).map(jobQ);
+  triQuiz(JOBE[j.t] + " " + j.zh + "打工", qs, function(ok, n){
+    var a = A(), M = a.me(), g = ok * W.c;
+    var html = '<div class="qtop">' + JOBE[j.t] + ' ' + H(j.zh) + '打工结束</div><div style="font-size:18px">答对 <b>' + ok + ' / ' + n + '</b></div>';
+    if (!g) return a.ev(html + '<div class="hint">这次没拿到工资，下次加油！</div>', [{t:"继续", main:1, f:next}]);
+    var btns = [{t:"💰 拿时薪 +" + money(g), main:1, f:function(){ M.cash += g; a.log("🏪 打工（" + j.zh + "）+" + g); save(); next(); }}];
+    if (n >= 3 && ok === n) { a.burst(); btns.push({t:"🎲 改拿骰子 +1", f:function(){ a.addDice(1, "打工全对"); save(); next(); }}); }
+    a.ev(html, btns);
+  });
+}
+
+// ===== 🎢 游乐场 =====
+function parksOf(id){ return ((MW().PARK || {})[id]) || []; }
+function pkey(p){ return sp(p[0])[3]; }
+function parkProg(M){
+  var P = MW().PARK || {}, f = M.parks || {}, r = {d:0, dn:0, o:0, on:0, miss:[]};
+  Object.keys(P).forEach(function(id){
+    var lack = false;
+    P[id].forEach(function(p){
+      if (p[2]) { r.dn++; if (f[pkey(p)]) r.d++; else lack = true; }
+      else { r.on++; if (f[pkey(p)]) r.o++; }
+    });
+    if (lack) { var i = cIdx(id); if (i >= 0) r.miss.push(A().C[i].n); }
+  });
+  return r;
+}
+function yearQ(p){
+  var n = sp(p[0]), y = p[1], ys = [y];
+  while (ys.length < 4) { var v = y + (Math.random() < 0.5 ? -1 : 1) * (2 + Math.floor(Math.random() * 14)); if (v <= 2026 && ys.indexOf(v) < 0) ys.push(v); }
+  return {q:["「" + n[0] + "」は何年にできましたか。", "「" + (n[1] || n[0]) + "」は なんねんに できましたか。", "「" + n[2] + "」是哪一年开业的？", "In what year did " + n[3] + " open?"],
+    o:ys.map(function(v){ return {ja:v + "年", k:"", zh:"", en:""}; }), a:0,
+    x:[n[0] + "は" + y + "年にできました。", n[2] + "于" + y + "年开业。", n[3] + " opened in " + y + "."]};
+}
+function stepPark(next, pos){
+  var a = A(), M = a.me(), lr = M.lr, id = cid(pos), c = a.C[cIdx(id)], f = M.parks = M.parks || {};
+  lr.done = lr.done || {}; lr.done[id] = 1; save();
+  var ps = parksOf(id);
+  var p = ps.filter(function(x){ return x[2] && !f[pkey(x)]; })[0] || ps.filter(function(x){ return !x[2] && !f[pkey(x)]; })[0] || rpick(ps);
+  var pr = parkProg(M);
+  var list = ps.map(function(x){ var n = sp(x[0]); return (f[pkey(x)] ? '✅ ' : '❓ ') + (x[2] ? '🏰 ' : '🎢 ') + H(n[2]); }).join("<br>");
+  a.ev('<div class="qtop">🎢 游乐场圈</div><div style="font-size:18px;margin:6px 0">' + c.f + ' ' + H(c.n) + '</div>' +
+    '<div class="note">这里的乐园：<br>' + list + '</div>' +
+    '<div class="muted">全世界进度：🏰 迪士尼 ' + pr.d + ' / ' + pr.dn + '　🎢 其他乐园 ' + pr.o + ' / ' + pr.on + '</div>' +
+    '<div>回答 3 道题：在哪个国家、哪一年开业、地名日语。答对第 1 题就算找到这个乐园！</div>', [
+    {t:"开始寻找", main:1, f:function(){
+      var qs = [itemQ("park", id, [p[0], p[3]]), yearQ(p), placeQ(pos)];
+      triQuiz("🎢 游乐场圈", qs, function(ok, n, res){
+        var msg = "", nm = sp(p[0])[2];
+        if (res[0] && !f[pkey(p)]) { f[pkey(p)] = 1; msg = (p[2] ? "🏰 找到迪士尼：" : "🎢 找到乐园：") + nm + "！"; }
+        var pr2 = parkProg(M);
+        if (pr2.dn && pr2.d >= pr2.dn && !M.parksBonus) {
+          M.parksBonus = 1; M.cash += DISNEY_COIN; a.addDice(2, "找齐全世界的迪士尼");
+          msg += " 🎉 全世界 " + pr2.dn + " 座迪士尼都找齐了！+" + DISNEY_COIN + " 和 🎲+2";
+        }
+        if (msg) { a.burst(); news(msg); }
+        reward(ok, n, "🎢 游乐场圈", next);
+      });
+    }},
+    {t:"跳过", f:next}]);
+}
+
 // ===== 随机事件 =====
 var STORIES = ["🚢 坐错了船，船往反方向开了", "⚓ 去错了码头，只好坐船回去", "🚌 坐上了反方向的巴士"];
 var EVENTS = {
-  sale:{w:1, ok:function(){ return true; }, run:function(next){
+  sale:{ok:function(){ return true; }, run:function(next){
     var M = A().me(); M.lr.sale = 1; save();
     A().ev('<div class="qtop">🎪 随机事件</div><div class="cheer">🏷️ 大促销！这一圈你下次买首都 <b>半价</b>！</div>', [{t:"太好了", main:1, f:next}]); }},
-  grab:{w:1, ok:function(){ return true; }, run:function(next){
+  grab:{ok:function(){ return true; }, run:function(next){
     var M = A().me(); M.lr.grab = 1; save();
     A().ev('<div class="qtop">🎪 随机事件</div><div class="cheer">⚔️ 得到抢地盘券！这一圈下次停在 ' + on() + ' 的首都，可以抢答一题：答对免付过路费，答错付双倍。</div>', [{t:"收下", main:1, f:next}]); }},
-  name:{w:1, ok:function(pos){ return !!place(pos); }, run:function(next, pos){
+  name:{ok:function(pos){ return !!place(pos); }, run:function(next, pos){
     triQuiz("🗾 地名日语", [placeQ(pos)], function(ok){
       var M = A().me(); if (ok) M.cash += PER_OK; save();
       A().ev(ok ? '<div class="cheer">🗾 答对了，+' + PER_OK + '！</div>' : '<div class="hint">🗾 没答对，下次加油！</div>', [{t:"继续", main:1, f:next}]);
     }); }},
-  steps:{w:1, ok:function(){ return true; }, run:function(next){
+  steps:{ok:function(){ return true; }, run:function(next){
     A().ev('<div class="qtop">🎪 随机事件</div><div class="cheer">🎯 答题步数卡：答 6 道题，答对几题就再往前走几步（不用骰子）。</div>', [
       {t:"开始答题", main:1, f:function(){
         cnQuiz("🎯 答题步数卡", 6, null, function(ok){
@@ -360,7 +456,7 @@ var EVENTS = {
           A().ev('<div class="cheer">答对 ' + ok + ' 题，往前走 ' + ok + ' 步！</div>', [{t:"出发", main:1, f:function(){ noEv = true; A().walk(ok); }}]);
         }); }},
       {t:"不用了", f:next}]); }},
-  back:{w:1, ok:function(pos){ return pos > 0; }, run:function(next, pos){
+  back:{ok:function(pos){ return pos > 0; }, run:function(next, pos){
     var n = 1 + Math.floor(Math.random() * 3), np = Math.max(0, pos - n), st = rpick(STORIES);
     A().ev('<div class="qtop">🎪 随机事件</div><div class="diag">' + st + '，被拉回 ' + (pos - np) + ' 步！</div><div class="muted">只是往回走几格，不会退过起点，圈数不变。</div>', [
       {t:"好吧", main:1, f:function(){
@@ -368,13 +464,18 @@ var EVENTS = {
         noEv = true; A().land(false); }}]); }}
 };
 
-// ===== 落地时的流程：规则卡 → 随机事件 → 寻宝 → 主题题 → 原来的落地 =====
+// ===== 落地时的流程：规则卡 → 随机事件 → 寻宝 → 主题 → 原来的落地 =====
 function stepRule(next){
   var a = A(), M = a.me(), lr = M.lr, t = THEMES[lr.k];
   lr.seen = 1;
   var html = '<div class="qtop">🎡 新的一圈开始了</div><div style="font-size:20px;font-weight:bold;margin:6px 0">第 ' + (M.laps + 1) + ' 圈：' + t.e + ' ' + t.n + '</div><div>' + t.d + '</div>';
   var btns = [{t:"开始这一圈", main:1, f:next}];
   if (lr.k === "treasure" && lr.tr) { lr.tr.h = Math.max(lr.tr.h || 0, 1); html += treasureHtml(lr.tr); }
+  if (lr.k === "park") {
+    var pr = parkProg(M);
+    html += '<div class="note">🏰 迪士尼 ' + pr.d + ' / ' + pr.dn + '　🎢 其他乐园 ' + pr.o + ' / ' + pr.on +
+      (pr.miss.length ? '<br>还没找到迪士尼的国家：' + pr.miss.join("、") : '<br>迪士尼已经全部找齐，去找其他乐园吧！') + '</div>';
+  }
   if (lr.k === "coop" && canInvite()) btns = [{t:"🤝 现在发起合作挑战", main:1, f:function(){ coopStart(next); }}, {t:"晚点再发起", f:next}];
   save(); a.ev(html, btns);
 }
@@ -411,8 +512,12 @@ function landHook(pos, passed){
   if (!lr.seen) steps.push(stepRule);
   else if (!skipEv && (lr.ev || 0) < EV_MAX && Math.random() < EV_P) steps.push(stepEvent);
   if (lr.k === "treasure" && lr.tr && !lr.tr.f) steps.push(stepTreasure);
-  var id = cid(pos);
-  if ((lr.k === "tour" || lr.k === "food") && id && !(lr.done || {})[id] && items(lr.k, id).length) steps.push(stepTheme);
+  var id = cid(pos), fresh = id && !(lr.done || {})[id];
+  if (fresh) {
+    if (THEMES[lr.k].data && items(lr.k, id).length) steps.push(stepTheme);
+    else if (lr.k === "work" && (MW().WORK || {})[id]) steps.push(stepWork);
+    else if (lr.k === "park" && parksOf(id).length) steps.push(stepPark);
+  }
   if (!steps.length) return false;
   var i = 0;
   (function next(){ if (i >= steps.length) return a.cont(passed); steps[i++](next, pos, passed); })();
@@ -460,6 +565,7 @@ function topHtml(){
   if (lr && lr.sale) it.push("🏷️ 促销券：下次买首都半价");
   if (lr && lr.grab) it.push("⚔️ 抢地盘券：下次停在 " + on() + " 的首都可以抢答");
   if (lr && lr.k === "treasure" && lr.tr) it.push(lr.tr.f ? "💎 这一圈的宝物已经挖到了" : "💎 寻宝中：已经有 " + (lr.tr.h || 0) + " / 4 条提示");
+  if (lr && lr.k === "park") { var pr = parkProg(M); it.push("🏰 迪士尼 " + pr.d + " / " + pr.dn + "　🎢 其他乐园 " + pr.o + " / " + pr.on); }
   if (it.length) s += '<div>' + it.join("<br>") + '</div>';
   if (O && lappedBy(O, M)) s += '<div class="cheer">🏃 你套了 ' + on() + ' 一圈！' + on() + ' 停在你的首都要付双倍过路费' + (O.crisis ? '，而且正在经济危机：' + CR[O.crisis.k].d : '') + '。</div>';
   if (M.crisis) s += '<div class="hint">😱 你被套圈了！停在 ' + on() + ' 的首都付双倍过路费；经济危机：' + CR[M.crisis.k].d + '。追到差距不到一圈就解除。</div>';
