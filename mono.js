@@ -231,6 +231,7 @@ function $m(id){ return document.getElementById(id); }
 function h(s){ return (typeof esc === "function") ? esc(String(s)) : String(s).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; }); }
 function money(x){ x = Math.round(x); return (x < 0 ? "-" : "") + Math.abs(x).toLocaleString(); }
 function shuf(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function rpick(a){ return a[Math.floor(Math.random() * a.length)]; }
 function X(name){ var m = window.MONO_X, f = m && m[name]; if (typeof f !== "function") return null; try { return f.apply(null, Array.prototype.slice.call(arguments, 1)); } catch(e){ console.error(e); return null; } }
 
 function oid(){ return otherId(); }
