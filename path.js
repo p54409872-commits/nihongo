@@ -48,10 +48,20 @@ function itemOf(i){
   return st.items[id];
 }
 function curItem(){
+  const st=pathState();
+  if(typeof st.sel==="number"&&st.sel>=0&&st.sel<PATH.length) return st.sel;
   for(let i=0;i<PATH.length;i++) if(!itemOf(i).passed) return i;
   return PATH.length-1;
 }
-const itemLocked=i=>PATH[i].l>pcfg().lesson;
+// 课本第 n 课及之前最新的一关
+function lessonItem(n){let k=0;PATH.forEach((p,i)=>{if(p.l<=n) k=i;});return k;}
+// 直接选关卡
+function setPItem(v){
+  pathState().sel=+v;
+  save(); renderAll();
+  if(mode==="smart") newQuestion();
+}
+const itemLocked=i=>false;   // 不锁关卡，所有关卡都能选
 const dayN=d=>d.day===today()?d.dn:0;
 function pathVerbs(i){
   const n=Math.min(PATH_VERBS.length,12+3*i);
@@ -83,6 +93,7 @@ function setLMode(v){
 }
 function setPcfg(k,v){
   pcfg()[k]=+v;
+  if(k==="lesson") pathState().sel=lessonItem(+v);
   save(); renderAll();
   if(mode==="smart") newQuestion();
 }
