@@ -67,11 +67,33 @@ function pathVerbs(i){
   const n=Math.min(PATH_VERBS.length,12+3*i);
   return PATH_VERBS.slice(0,n).map(k=>VERBS.find(v=>v.k===k)).filter(Boolean);
 }
+// 动词分三层：这一关的常用动词 → 其余常用动词 → 题库里的全部动词
+function pvTiers(i){
+  const first=pathVerbs(i);
+  const rest=PATH_VERBS.map(k=>VERBS.find(v=>v.k===k)).filter(v=>v&&first.indexOf(v)<0);
+  const tpl=PATH[i].tpl[0];
+  const others=VERBS.filter(v=>v&&v.k&&first.indexOf(v)<0&&rest.indexOf(v)<0&&run(v,tpl));
+  return [first,rest,others];
+}
+// 还没答对过的动词有几个（只算前两层常用动词）
+function pvLeft(i){
+  const okv=itemOf(i).okv||{},t=pvTiers(i);
+  return t[0].concat(t[1]).filter(v=>!okv[v.k]).length;
+}
+// 选动词：优先出这一关还没答对过的；都答对过了才随机复习
 function nextPV(i){
-  const L=pathVerbs(i);
+  const okv=itemOf(i).okv||{};
+  const tiers=pvTiers(i);
+  for(const L of tiers){
+    const fresh=L.filter(v=>!okv[v.k]);
+    if(fresh.length) return pick(fresh);
+  }
+  const L=tiers[0].length?tiers[0]:pathVerbs(0);
   S.pV=((S.pV||0)+1)%100000;
   return L[S.pV%L.length];
 }
+// 记住刚出的题是哪个动词或哪道填空，答对就记下来，答错就去掉
+let PLAST=null;
 function confetti(){
 
   const e=["🎉","✨","🌸","⭐","🎊","💮"];
@@ -148,11 +170,17 @@ function pathQuestion(i,o,old){
   const tag=old?{pathOld:i}:{pathItem:i};
   const singles=item.tpl.filter(t=>t.length===1).map(t=>t[0]);
   const r=Math.random();
+  PLAST={i,v:v&&v.k};
   if(singles.length&&r<0.25&&typeof answerNear==="function") return pathNear(v,pick(singles),Object.assign({},o,tag));
   if(r<0.4){
     const cats=item.tpl.map(t=>opCat(t[t.length-1]));
     const idx=FILL.map((x,k)=>k).filter(k=>cats.includes(FILL[k].c));
-    if(idx.length) return showFill(pick(idx),Object.assign({},o,tag));
+    if(idx.length){
+      const okf=itemOf(i).okf||{},fresh=idx.filter(k=>!okf[k]);
+      const fi=fresh.length?pick(fresh):pick(idx);
+      PLAST={i,f:fi};
+      return showFill(fi,Object.assign({},o,tag));
+    }
   }
   S.pT=((S.pT||0)+1)%100000;
   const ops=item.tpl[S.pT%item.tpl.length].slice();
@@ -290,6 +318,12 @@ function endPTest(){
 const _recBeforePath=window.record;
 window.record=function(ok,cats){
   const ch=_recBeforePath(ok,cats);
+  // 记下这道题答对没有：答对的动词／填空以后优先不再出，答错的重新排进去
+  if(cur&&PLAST&&(cur.pathItem===PLAST.i||cur.pathOld===PLAST.i)){
+    const d=itemOf(PLAST.i);
+    if(PLAST.v){d.okv=d.okv||{};if(ok) d.okv[PLAST.v]=1; else delete d.okv[PLAST.v];}
+    if(PLAST.f!==undefined){d.okf=d.okf||{};if(ok) d.okf[PLAST.f]=1; else delete d.okf[PLAST.f];}
+  }
   if(isPath()&&cur&&cur.pathItem!==undefined){
     const d=itemOf(cur.pathItem),t=today();
     if(d.day!==t){d.day=t;d.dn=0;}
@@ -423,11 +457,12 @@ window.renderDash=function(){
       <option value="adv" ${!p?"selected":""}>🚀 进阶（各种题型随机混合）</option>
     </select></div>`;
   if(p){
-    const c=pcfg(),i=curItem(),d=itemOf(i),item=PATH[i];
+    const c=pcfg(),i=curItem(),d=itemOf(i),item=PATH[i],left=pvLeft(i);
     let status;
     if(d.passed) status="✓ 这一关已经通关，现在是复习模式（可以在上面换别的关卡）";
     else if(d.done>=pT()) status="📝 可以参加模拟测试了";
     else status=`练习 ${d.done}/${pT()} ｜ 今天新题 ${dayN(d)}/${pD()}`;
+    status+=left?` ｜ 还没答对过的动词还剩 ${left} 个`:" ｜ 常用动词都答对过了，开始用更多动词出题";
     h+=`<div class="pathbox">
       <div class="pcfg">
         <label>课本进度：<select onchange="setPcfg('lesson',this.value)">${Array.from({length:51},(x,k)=>k+1).map(n=>`<option value="${n}" ${n===c.lesson?"selected":""}>${n===51?"初级学完（TRY N3）":"第 "+n+" 课"}</option>`).join("")}</select></label>
