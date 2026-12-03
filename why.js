@@ -51,26 +51,54 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #whyai .msg{max-width:100%}
 </style>`);
 
+
+// 用一串变形算出最后的形式，算不出来就返回 null
+function formOf(verb,ops){
+  try{const r=run(verb,ops);return r&&r.length?r[r.length-1]:null;}catch(e){return null;}
+}
+function opName(op){return (OPS[op]&&OPS[op].label)||op;}
 function simpleWrong(val){
   const {verb,steps}=chain,t=steps[j],pre=chain.ops.slice(0,j+1);
+  const hit=f=>f&&(val===f.k||val===f.r);
   if(["i","k"].includes(verb.t)&&t.voice==="pot"&&(val===t.k.replace("られ","れ")||val===t.r.replace("られ","れ")))
     return `你写的「${val}」是口语里省掉「ら」的说法，日常会听到，但不是标准日语，考试和正式场合算错。`;
   if(val===verb.k||val===verb.r) return `你写的「${val}」是原形，还没有变形。`;
   for(let i=0;i<j;i++){
-    if(val===steps[i].k||val===steps[i].r)
+    if(hit(steps[i])){
+      if(t.op==="masu") return `你写的「${val}」意思是“${zh(steps[i])}”，是普通的说法。这道题还要再变成礼貌的ます形「${t.k}」。`;
       return `你写的「${val}」意思是“${zh(steps[i])}”，还没变到最后一步，所以不对。`;
+    }
   }
+  // 礼貌和普通搞反了：要「呼べる」写成了「呼べます」
+  const pol=formOf(verb,pre.concat(["masu"]));
+  if(t.op!=="masu"&&hit(pol))
+    return `你写的「${val}」是「${t.k}」的礼貌说法（ます形），意思也是“${zh(t)}”，这个形式本身是对的。只是这道题要的是普通形「${t.k}」，所以不算对。`;
   for(const v of variants(pre)){
     const l=lastOf(v);
     if(l&&(val===l.k||val===l.r))
-
       return `你写的「${val}」意思是“${zh(l)}”，和题目要的意思不一样，所以不对。`;
+  }
+  // 多变了一步
+  for(const op of ["masen","mashita","te","ta","nai","teiru"]){
+    const f=formOf(verb,pre.concat([op]));
+    if(hit(f)) return `你写的「${val}」意思是“${zh(f)}”，这个形式本身是对的，但多变了一步（多加了「${opName(op)}」）。这道题要的是「${t.k}」。`;
+  }
+  // 是这个动词别的正确形式
+
+  const keys=Object.keys(OPS);
+  for(const a of keys){
+    const f=formOf(verb,[a]);
+    if(hit(f)) return `你写的「${val}」是「${opName(a)}」，意思是“${zh(f)}”，这个形式本身是对的，但这道题要的是「${t.k}」（${opName(t.op)}）。`;
+  }
+  for(const a of keys) for(const b of keys){
+    const f=formOf(verb,[a,b]);
+    if(hit(f)) return `你写的「${val}」是「${opName(a)}＋${opName(b)}」，意思是“${zh(f)}”，这个形式本身是对的，但这道题要的是「${t.k}」。`;
   }
   if(typeof specDiag==="function"){
     const sp=specDiag(val,j?steps[j-1]:base(verb),t.op,verb);
     if(sp) return `你写的「${val}」不是正确的日语形式：${sp}`;
   }
-  return `你写的「${val}」不是正确的日语形式。`;
+  return `你写的「${val}」不是这个动词的标准变形，可能有一个字写错了。`;
 }
 
 const _chainDetailBeforeWhy=window.chainDetail;
