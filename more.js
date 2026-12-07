@@ -497,3 +497,22 @@ async function backupRestore(input){
     <div class="muted" id="bkmsg"></div>`;
   $("main").appendChild(el);
 })();
+// 改错题：只要写对改正的部分，多写前后的字或写整句也算对
+(function(){
+  try{
+    if(typeof FIXQ==="undefined") return;
+    FIXQ.forEach(f=>{
+      if(!f||!f.s||!f.w||!f.a||f.s.indexOf(f.w)<0) return;
+      const more=[];
+      f.a.forEach(ans=>{
+        const full=f.s.replace(f.w,ans);
+        const st=f.s.indexOf(f.w),en=st+ans.length;
+        for(let i=0;i<=st;i++) for(let k=en;k<=full.length;k++){
+          const x=full.slice(i,k);
+          more.push(x,x.replace(/[。．.！!？?]+$/,""));
+        }
+      });
+      more.forEach(x=>{if(x&&f.a.indexOf(x)<0) f.a.push(x);});
+    });
+  }catch(e){console.error(e);}
+})();
