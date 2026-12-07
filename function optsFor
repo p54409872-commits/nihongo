@@ -67,13 +67,11 @@ function pathVerbs(i){
   const n=Math.min(PATH_VERBS.length,12+3*i);
   return PATH_VERBS.slice(0,n).map(k=>VERBS.find(v=>v.k===k)).filter(Boolean);
 }
-// 动词分三层：这一关的常用动词 → 其余常用动词 → 题库里的全部动词
+// 动词分两层：这一关的常用动词 → 其余常用动词（不再用题库里的难词）
 function pvTiers(i){
   const first=pathVerbs(i);
   const rest=PATH_VERBS.map(k=>VERBS.find(v=>v.k===k)).filter(v=>v&&first.indexOf(v)<0);
-  const tpl=PATH[i].tpl[0];
-  const others=VERBS.filter(v=>v&&v.k&&first.indexOf(v)<0&&rest.indexOf(v)<0&&run(v,tpl));
-  return [first,rest,others];
+  return [first,rest];
 }
 // 还没答对过的动词有几个（只算前两层常用动词）
 function pvLeft(i){
@@ -137,10 +135,15 @@ function optsFor(v,ops){
   }
   const seen=new Set([k]),out=[];
   shuffle(near).forEach(x=>{if(out.length<2&&!seen.has(x)){seen.add(x);out.push(x);}});
-  const alts=[];
-  PATH.forEach(p=>p.tpl.forEach(t=>alts.push(t)));
-  ["masu","te","ta","nai","pot","pas","cau","ba","vol","imp"].forEach(o=>alts.push([o,...tail]));
-  shuffle(alts).forEach(a=>{
+  // 优先用已经学到的关卡的形式当干扰项，不够3个才用别的
+  const top=curItem(),learned=new Set();
+  PATH.slice(0,top+1).forEach(p=>p.tpl.forEach(t=>t.forEach(x=>learned.add(x))));
+  const BASES=["masu","te","ta","nai","pot","pas","cau","ba","vol","imp"];
+  const inA=[],outA=[];
+  PATH.forEach((p,pi)=>p.tpl.forEach(t=>(pi<=top?inA:outA).push(t)));
+  BASES.forEach(o=>(learned.has(o)?inA:outA).push([o,...tail]));
+  const alts=shuffle(inA).concat(shuffle(outA));
+  alts.forEach(a=>{
     if(out.length>=3) return;
     const r=run(v,a);
     if(!r) return;
@@ -217,7 +220,7 @@ function pathStart(o){
   return pathQuestion(i,o,false);
 }
 
-function sentQs(item){
+  VERBS.filter(v=>PATH_VERBS.includes(v.k)).forEach(v=>{
   const res=[];
   VERBS.forEach(v=>{
     (v.ex||[]).forEach(e=>{
