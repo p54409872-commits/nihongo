@@ -23,6 +23,17 @@ const PATH_VERBS=["行く","来る","見る","書く","読む","話す","待つ"
   "忘れる","出る","着る","洗う","泳ぐ","急ぐ","呼ぶ","払う","送る","働く","覚える","探す",
   "返す","手伝う","選ぶ","答える","考える","続ける","決める","調べる","受ける","連絡する","準備する","確認する"];
 
+// ===== 关卡：第1～9课合成「入门」一关，之后每个新变形一关 =====
+const STAGES=(()=>{
+  const a=[{n:"入门（ます・ません・ましょう）",items:[]}];
+  PATH.forEach((p,i)=>{if(p.l<=9) a[0].items.push(i); else a.push({n:p.n,items:[i]});});
+  return a;
+})();
+const TN=15;                 // 每次测试题数
+
+const OFF=[3,5,10,21];       // 错题在第几天回来
+const GN={1:"一类",2:"二类",3:"三类"};
+
 document.head.insertAdjacentHTML("beforeend",`<style>
 .lmode{margin-top:10px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pathbox{margin-top:10px;background:var(--pink-bg);border-radius:10px;padding:10px 12px;font-size:14px}
@@ -30,7 +41,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .pathbox select{font-size:13px}
 .pcfg{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
 .pitem{font-size:14px;padding:3px 0}
-
+.dots{letter-spacing:1px;color:var(--pink)}
 .nextbar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(246,245,241,.96);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:50}
 .nextbar.hidden{display:none}
 .nextbar .btn{width:100%;max-width:520px;font-size:18px;padding:14px}
@@ -41,67 +52,99 @@ body{padding-bottom:90px}
 
 function isPath(){return (S.lmode||(pid==="yueyue"?"path":"adv"))==="path";}
 function pcfg(){if(!S.pcfg) S.pcfg={lesson:5,target:120,day:20};return S.pcfg;}
-const pT=()=>pcfg().target,pD=()=>pcfg().day,pR=()=>Math.round(pcfg().target*0.4);
-function pathState(){if(!S.path) S.path={items:{}};return S.path;}
-function itemOf(i){
-  const st=pathState(),id=PATH[i].id;
-  if(!st.items[id]) st.items[id]={done:0,day:"",dn:0,passed:false,tries:0};
-  return st.items[id];
-}
-function curItem(){
-  const st=pathState();
-  if(typeof st.sel==="number"&&st.sel>=0&&st.sel<PATH.length) return st.sel;
-  for(let i=0;i<PATH.length;i++) if(!itemOf(i).passed) return i;
-  return PATH.length-1;
-}
 
-// 课本第 n 课及之前最新的一关
+// ===== 保存的数据 =====
+// m：每个知识点的掌握度 0～5；st：每关的测试成绩；wr：错题复习计划；rv：最近用过的动词；lastT：上次测试考过的题
+function P(){
+  const p=S.path||(S.path={});
+  p.m=p.m||{}; p.st=p.st||{}; p.wr=p.wr||[]; p.rv=p.rv||[]; p.lastT=p.lastT||{};
+  return p;
+}
+function stOf(s){const p=P();return p.st[s]||(p.st[s]={best:0,tries:0,passed:false});}
+function itemOf(i){const p=P();p.items=p.items||{};const id=PATH[i].id;return p.items[id]||(p.items[id]={});}
+function stLesson(s){return Math.min(...STAGES[s].items.map(i=>PATH[i].l));}
+
+function stLabel(s){const l=stLesson(s);return l<=9?"第1～9课":l>50?"TRY N3":"第"+l+"课";}
+function unlocked(s){
+  if(s===0) return true;
+  if(!stOf(s-1).passed) return false;
+  return stLesson(s)<=pcfg().lesson;
+}
+function curStage(){
+  const p=P();
+  if(typeof p.sel==="number"&&p.sel>=0&&p.sel<STAGES.length&&unlocked(p.sel)) return p.sel;
+  for(let s=0;s<STAGES.length;s++) if(!stOf(s).passed) return unlocked(s)?s:Math.max(0,s-1);
+  return STAGES.length-1;
+}
+function curItem(){return Math.max(...STAGES[curStage()].items);}
+// 旧代码可能还会用到的名字
+const itemLocked=i=>false;
 function lessonItem(n){let k=0;PATH.forEach((p,i)=>{if(p.l<=n) k=i;});return k;}
 
-// 直接选关卡
-function setPItem(v){
-  pathState().sel=+v;
-  save(); renderAll();
-  if(mode==="smart") newQuestion();
-
+// ===== 动词和知识点 =====
+function grp(v){
+  if(v.k==="来る"||/する$/.test(v.k)) return 3;
+  if(v.t==="i") return 2;
+  return 1;
 }
-const itemLocked=i=>false;   // 不锁关卡，所有关卡都能选
-const dayN=d=>d.day===today()?d.dn:0;
-
-function pathVerbs(i){
-  const n=Math.min(PATH_VERBS.length,12+3*i);
-  return PATH_VERBS.slice(0,n).map(k=>VERBS.find(v=>v.k===k)).filter(Boolean);
-}
-
-// 动词分两层：这一关的常用动词 → 其余常用动词（不用题库里的难词）
-function pvTiers(i){
-  const first=pathVerbs(i);
-  const rest=PATH_VERBS.map(k=>VERBS.find(v=>v.k===k)).filter(v=>v&&first.indexOf(v)<0);
-  return [first,rest];
+function safeRun(v,ops){try{const r=run(v,ops);return r&&r.length?r:null;}catch(e){return null;}}
+const PV=()=>PATH_VERBS.map(k=>VERBS.find(v=>v.k===k)).filter(Boolean);
+function pathVerbs(i){return PV();}
+function verbsFor(i,g){const t=PATH[i].tpl[0];return PV().filter(v=>grp(v)===g&&safeRun(v,t));}
+function skillsOf(s){
+  const out=[];
+  STAGES[s].items.forEach(i=>[1,2,3].forEach(g=>{if(verbsFor(i,g).length) out.push(PATH[i].id+"|"+g);}));
+  return out;
 }
 
-// 还没答对过的动词有几个
-function pvLeft(i){
-  const okv=itemOf(i).okv||{},t=pvTiers(i);
-  return t[0].concat(t[1]).filter(v=>!okv[v.k]).length;
+function mOf(k){return P().m[k]||0;}
+function skI(k){const id=k.split("|")[0];return PATH.findIndex(p=>p.id===id);}
+function skG(k){return +k.split("|")[1];}
+function dots(m){return `<span class="dots">${"●".repeat(m)}${"○".repeat(5-m)}</span>`;}
+function fillsFor(i){
+  const cats=PATH[i].tpl.map(t=>opCat(t[t.length-1]));
+  return FILL.map((x,k)=>k).filter(k=>cats.includes(FILL[k].c));
 }
 
-// 选动词：优先出这一关还没答对过的；都答对过了才随机复习
-function nextPV(i){
-  const okv=itemOf(i).okv||{};
-  const tiers=pvTiers(i);
-  for(const L of tiers){
-    const fresh=L.filter(v=>!okv[v.k]);
-    if(fresh.length) return pick(fresh);
+// ===== 错题复习：第3、5、10、21天回来，连续答对2次就毕业 =====
+function nextDue(w,t){
+  const a=addDays(w.base,OFF[w.step]);
+  const gap=w.step?OFF[w.step]-OFF[w.step-1]:OFF[0];
+  return a>t?a:addDays(t,gap);
+}
+function wrAdd(q){
+  const p=P(),t=today(),key=q.f!==undefined?"f"+q.f:q.vk+"|"+q.ops.join(",");
+  let w=p.wr.find(x=>x.key===key);
+  if(!w){
+    w={key,i:q.i,g:q.g};
+    if(q.f!==undefined) w.f=q.f; else {w.vk=q.vk;w.ops=q.ops.slice();}
+    p.wr.push(w);
   }
-  const L=tiers[0].length?tiers[0]:pathVerbs(0);
-  S.pV=((S.pV||0)+1)%100000;
+  w.base=t; w.step=0; w.okc=0; w.due=addDays(t,OFF[0]);
+}
+function wrDue(){const t=today();return P().wr.filter(w=>w.due<=t);}
+function wrAnswer(w,ok){
+  const p=P(),t=today();
+  if(ok){
+    w.okc=(w.okc||0)+1;
+    if(w.okc>=2){p.wr=p.wr.filter(x=>x!==w);return;}
+  } else w.okc=0;
 
-  return L[S.pV%L.length];
+  w.step=Math.min(w.step+1,OFF.length-1);
+  w.due=nextDue(w,t);
 }
 
-// 记住刚出的题是哪个动词或哪道填空，答对就记下来，答错就去掉
+// ===== 记录每道题的结果（多步的题只要有一步错就算错）=====
 let PLAST=null;
+function settle(){
+  if(!PLAST||PLAST.done||!PLAST.seen) return;
+  PLAST.done=true;
+  const ok=!PLAST.bad,k=PATH[PLAST.i].id+"|"+PLAST.g,p=P();
+  p.m[k]=Math.max(0,Math.min(5,mOf(k)+(ok?1:-2)));
+  if(PLAST.w) wrAnswer(PLAST.w,ok);
+  else if(!ok) wrAdd({i:PLAST.i,g:PLAST.g,vk:PLAST.vk,ops:PLAST.ops,f:PLAST.f});
+  save();
+}
 
 function confetti(){
   const e=["🎉","✨","🌸","⭐","🎊","💮"];
@@ -116,22 +159,27 @@ function confetti(){
   }
 }
 
+let PSKIP=false;   // 「再练一会儿」：这次先不提示考试
 function setLMode(v){
   S.lmode=v;
+
   if(v==="path"&&(!S.goal||S.goal>=50)) S.goal=25;
+  save(); renderAll();
+  if(mode==="smart") newQuestion();
+}
+function setPItem(v){
+  P().sel=+v; PSKIP=false;
   save(); renderAll();
   if(mode==="smart") newQuestion();
 }
 function setPcfg(k,v){
   pcfg()[k]=+v;
-  if(k==="lesson") pathState().sel=lessonItem(+v);
   save(); renderAll();
   if(mode==="smart") newQuestion();
 }
 
-
 function optsFor(v,ops){
-  const s=run(v,ops);
+  const s=safeRun(v,ops);
   if(!s) return null;
   const k=s[s.length-1].k;
   const o1=ops[0],tail=ops.slice(1);
@@ -147,6 +195,7 @@ function optsFor(v,ops){
   const seen=new Set([k]),out=[];
   shuffle(near).forEach(x=>{if(out.length<2&&!seen.has(x)){seen.add(x);out.push(x);}});
   // 优先用已经学到的关卡的形式当干扰项，不够3个才用别的
+
   const top=curItem(),learned=new Set();
   PATH.slice(0,top+1).forEach(p=>p.tpl.forEach(t=>t.forEach(x=>learned.add(x))));
   const BASES=["masu","te","ta","nai","pot","pas","cau","ba","vol","imp"];
@@ -156,89 +205,115 @@ function optsFor(v,ops){
   const alts=shuffle(inA).concat(shuffle(outA));
   alts.forEach(a=>{
     if(out.length>=3) return;
-    const r=run(v,a);
+    const r=safeRun(v,a);
     if(!r) return;
     const x=r[r.length-1].k;
     if(!seen.has(x)){seen.add(x);out.push(x);}
   });
   if(out.length<3) return null;
-
   return {k,opts:shuffle([k,...out])};
 }
 
-function pathNear(v,op,o){
-  const f=OPS[op].fn(base(v));
-  const opts=(typeof formOpts==="function")?formOpts(v,op,f.k):(optsFor(v,[op])||{opts:[f.k]}).opts;
-  cur=Object.assign({type:"near",v,op,f,opts,stage:"form"},o||{});
-  phase="ask"; firstTry=true;
-  $("q").innerHTML=qHead("易错形辨析")+`
-    <div class="box"><div class="muted">选出正确的形式（有些选项是常见的错误写法）</div>
-    <div class="big">${fmt(v)}（${v.zh}）→ ${OPS[op].label}</div></div>
-    <div class="hint">技巧：${HINT[op]||""}</div>`+
-    opts.map((x,i)=>`<button class="opt" data-i="${i}" onclick="answerNear(${i},this)">${esc(x)}</button>`).join("");
-  renderAll();
+// ===== 选择题（掌握度 0～1 分用）=====
+function showPChoice(v,ops,tag){
+  const o=optsFor(v,ops);
+  if(!o) return startChain(v,ops.slice(),Object.assign({tip:"auto"},tag));
+  cur=Object.assign({type:"pchoice",v,ops,k:o.k,opts:o.opts,ans:null},tag);
+  phase="pchoice";
+  $("q").innerHTML=qHead("选出正确的形式")+`
+    <div class="box"><div class="big">${fmt(v)}（${v.zh}）→ ${ops.map(x=>OPS[x].label).join(" ＋ ")}</div></div>
+    <div class="hint">技巧：${HINT[ops[ops.length-1]]||""}</div>`+
+    o.opts.map((x,j)=>`<button class="opt" data-i="${j}" onclick="answerPChoice(${j},this)">${esc(x)}</button>`).join("")+
+    `<div id="pcfb"></div>`;
+  hideBar(); renderAll(); scrollQ();
+}
+function answerPChoice(j,el){
+
+  if(!cur||cur.type!=="pchoice"||cur.ans!==null) return;
+  cur.ans=j;
+  const ok=cur.opts[j]===cur.k;
+  markChoice(cur.opts.indexOf(cur.k),el,ok);
+  if(PLAST&&!PLAST.done){PLAST.seen=true;if(!ok) PLAST.bad=true;}
+  const ch=record(ok,opCat(cur.ops[cur.ops.length-1]));
+  save();
+  $("pcfb").innerHTML=(ok?`<div class="ok-h">✓ 正确</div>`:`<div class="ng-h">✗ 正确答案是「${esc(cur.k)}」</div>`)+
+    `<div class="hint">${esc(OPS[cur.ops[cur.ops.length-1]].label)}：${HINT[cur.ops[cur.ops.length-1]]||""}</div>`+
+    ch.map(c=>`<div class="celebrate">${c}</div>`).join("");
+  showBar("下一题 →"); renderAll();
 }
 
-function pathQuestion(i,o,old){
-  const item=PATH[i],v=nextPV(i);
-  const tag=old?{pathOld:i}:{pathItem:i};
-  const singles=item.tpl.filter(t=>t.length===1).map(t=>t[0]);
-  const r=Math.random();
-  PLAST={i,v:v&&v.k};
-  if(singles.length&&r<0.25&&typeof answerNear==="function") return pathNear(v,pick(singles),Object.assign({},o,tag));
-  if(r<0.4){
-    const cats=item.tpl.map(t=>opCat(t[t.length-1]));
-    const idx=FILL.map((x,k)=>k).filter(k=>cats.includes(FILL[k].c));
-    if(idx.length){
-      const okf=itemOf(i).okf||{},fresh=idx.filter(k=>!okf[k]);
-      const fi=fresh.length?pick(fresh):pick(idx);
-      PLAST={i,f:fi};
-      return showFill(fi,Object.assign({},o,tag));
-    }
-
+// ===== 出题 =====
+function pickV(i,g){
+  const p=P(),L=verbsFor(i,g),fresh=L.filter(v=>p.rv.indexOf(v.k)<0);
+  const v=pick(fresh.length?fresh:L);
+  p.rv=[v.k].concat(p.rv.filter(x=>x!==v.k)).slice(0,8);
+  return v;
+}
+function askSkill(i,g,o){
+  const item=PATH[i],m=mOf(item.id+"|"+g),v=pickV(i,g);
+  const tag=Object.assign({},o,{pathQ:1,pathItem:i});
+  let ops;
+  if(m<=1) ops=item.tpl[0];
+  else if(m<=3) ops=pick(item.tpl);
+  else {
+    const mx=Math.max(...item.tpl.map(t=>t.length));
+    ops=pick(item.tpl.filter(t=>t.length===mx));
   }
-  S.pT=((S.pT||0)+1)%100000;
-  const ops=item.tpl[S.pT%item.tpl.length].slice();
-  return startChain(v,ops,Object.assign({tip:"auto"},o,tag));
-}
+  PLAST={i,g,vk:v.k,ops:ops.slice()};
+  if(m<=1) return showPChoice(v,ops,tag);
 
-function showTestReady(i){
-  const item=PATH[i],d=itemOf(i);
-  phase="none"; cur={type:"none"};
-  $("q").innerHTML=`<div class="qhead">📝「${item.n}」已经练够 ${pT()} 题了！</div>
-    <p>现在可以参加模拟测试：一共 10 题，错 3 题以内就通关，解锁下一关。${d.tries?`（这是第 ${d.tries+1} 次挑战，加油！）`:""}</p>
-    <div class="hint">考前看一眼规则：<br>${[...new Set(item.tpl.map(t=>t[t.length-1]))].map(o=>OPS[o].label+"："+(HINT[o]||"")).join("<br>")}</div>
-    <div class="btns"><button class="btn main" onclick="startPTest(${i})">开始测试</button></div>`;
-  renderAll();
+  if(m>=4&&Math.random()<0.5){
+    const fs=fillsFor(i);
+    if(fs.length){const fi=pick(fs);PLAST={i,g,f:fi};return showFill(fi,tag);}
+  }
+  return startChain(v,ops.slice(),Object.assign({tip:"auto"},tag));
 }
-
+function askReview(w,o){
+  const tag=Object.assign({},o,{pathQ:1,pathItem:w.i,pathRev:1});
+  PLAST={i:w.i,g:w.g,w};
+  if(w.f!==undefined) return showFill(w.f,tag);
+  const v=VERBS.find(x=>x.k===w.vk);
+  if(!v){P().wr=P().wr.filter(x=>x!==w);return pathStart(o);}
+  PLAST.vk=w.vk; PLAST.ops=w.ops.slice();
+  return startChain(v,w.ops.slice(),Object.assign({tip:"auto"},tag));
+}
+// 先出最弱的知识点；满分的只偶尔抽查
+function practice(s,o){
+  const sk=skillsOf(s);
+  let cand=sk.filter(k=>mOf(k)<5);
+  if(!cand.length||Math.random()<0.08) cand=sk;
+  const mn=Math.min(...cand.map(mOf));
+  const k=pick(cand.filter(x=>mOf(x)===mn));
+  return askSkill(skI(k),skG(k),o);
+}
 function pathStart(o){
-  const i=curItem(),d=itemOf(i);
-  const passed=PATH.map((p,k)=>k).filter(k=>itemOf(k).passed);
-  const due=dueList();
-  // 选了已经通关的关卡：不再考试，直接复习这一关
-  if(d.passed){
-    if(due.length&&Math.random()<0.35) return startReview(due[0]);
-    return pathQuestion(i,o,true);
-  }
-  if(d.done>=pT()) return showTestReady(i);
-  if(due.length&&Math.random()<0.35) return startReview(due[0]);
-  if(dayN(d)>=pD()){
-    if(due.length) return startReview(due[0]);
-    if(passed.length) return pathQuestion(pick(passed),o,true);
-    return showCls(o,pick(pathVerbs(0)));
-  }
+  settle();
+  const s=curStage(),st=stOf(s);
+  const due=wrDue();
+  if(due.length) return askReview(due[0],o);
+  if(!st.passed&&!PSKIP&&skillsOf(s).every(k=>mOf(k)>=4)) return showTestReady(s);
+  if(s>0&&Math.random()<0.1){
+    const ps=STAGES.map((x,k)=>k).filter(k=>k<s&&stOf(k).passed);
 
-  if(passed.length&&Math.random()<0.15) return pathQuestion(pick(passed),o,true);
-  return pathQuestion(i,o,false);
+    if(ps.length) return practice(pick(ps),o);
+  }
+  return practice(s,o);
 }
 
+// ===== 测试 =====
+function showTestReady(s){
+  phase="none"; cur={type:"none"};
+  $("q").innerHTML=`<div class="qhead">📝「${STAGES[s].n}」都掌握得差不多了！</div>
+    <p>可以参加测试：一共 ${TN} 题，对 ${Math.ceil(TN*0.9)} 题以上（90%）就通关，解锁下一关。测试会重点考以前错过的类型。</p>
+    <div class="btns"><button class="btn main" onclick="pathTest(${s})">开始测试</button><button class="btn" onclick="PSKIP=true;newQuestion()">再练一会儿</button></div>`;
+  hideBar(); renderAll();
+}
 function sentQs(item){
   const res=[];
-  VERBS.filter(v=>PATH_VERBS.includes(v.k)).forEach(v=>{
+  PV().forEach(v=>{
     (v.ex||[]).forEach(e=>{
       item.tpl.forEach(ops=>{
-        const s=run(v,ops);
+        const s=safeRun(v,ops);
         if(!s) return;
         const k=s[s.length-1].k;
         if(!e.ja.includes(k)) return;
@@ -249,36 +324,55 @@ function sentQs(item){
   });
   return shuffle(res);
 }
+// 权重：掌握度越低、在错题计划里的，越容易被抽到
+function weightOf(k){return 6-mOf(k)+(P().wr.some(w=>PATH[w.i].id+"|"+w.g===k)?3:0);}
+function wpick(ks){
 
-function buildTest(i){
-  const item=PATH[i],qs=sentQs(item).slice(0,5);
-  let g=0;
-  while(qs.length<10&&g<300){
-    g++;
-    const v=pick(pathVerbs(i)),ops=pick(item.tpl);
-    if(qs.some(q=>q.v===v&&q.ops.join()===ops.join())) continue;
-    const o=optsFor(v,ops);
-    if(o) qs.push({kind:"form",v,ops,k:o.k,opts:o.opts});
-  }
-  return shuffle(qs);
-
+  const ws=ks.map(weightOf),tot=ws.reduce((a,b)=>a+b,0);
+  let r=Math.random()*tot;
+  for(let n=0;n<ks.length;n++){r-=ws[n];if(r<0) return ks[n];}
+  return ks[ks.length-1];
 }
-
+function buildTest(s){
+  const p=P(),last=p.lastT[s]||[],used=new Set(),qs=[];
+  const sk=skillsOf(s);
+  let sents=[];
+  STAGES[s].items.forEach(i=>{sents=sents.concat(sentQs(PATH[i]).map(q=>Object.assign(q,{i})));});
+  shuffle(sents).forEach(q=>{
+    const key=q.v.k+"|"+q.ops.join();
+    if(qs.length<4&&!used.has(key)&&last.indexOf(key)<0){used.add(key);qs.push(q);}
+  });
+  let g=0;
+  while(qs.length<TN&&g<800){
+    g++;
+    const k=wpick(sk),i=skI(k),L=verbsFor(i,skG(k));
+    if(!L.length) continue;
+    const v=pick(L),ops=pick(PATH[i].tpl),key=v.k+"|"+ops.join();
+    if(used.has(key)) continue;
+    if(g<400&&last.indexOf(key)>=0) continue;   // 尽量不和上次测试重复
+    const o=optsFor(v,ops);
+    if(o){used.add(key);qs.push({kind:"form",i,v,ops,k:o.k,opts:o.opts});}
+  }
+  p.lastT[s]=[...used];
+  return shuffle(qs);
+}
 let PT=null;
-function startPTest(i){
-  PT={i,qs:buildTest(i),k:0,wrong:0,ans:null};
+function pathTest(s){settle();startPTest(s);}
+function startPTest(s){
+  PT={s,qs:buildTest(s),k:0,wrong:0,ans:null};
+
   cur={type:"ptest"};
   phase="ptest";
   renderPTest();
 }
 function renderPTest(){
-  const q=PT.qs[PT.k],item=PATH[PT.i];
+  const q=PT.qs[PT.k],stg=STAGES[PT.s];
   const body=q.kind==="sent"
     ?`<div class="box"><div class="muted">在空格里选出正确的形式</div><div class="big">${blankify(q.e.ja.replace(q.k,"＿＿"))}</div><div class="muted">${esc(q.e.zh)}</div></div>`
     :`<div class="box"><div class="muted">选出正确的形式</div><div class="big">${fmt(q.v)}（${q.v.zh}）→ ${q.ops.map(o=>OPS[o].label).join(" ＋ ")}</div></div>`;
   $("q").innerHTML=`<div class="qtop">${esc(pname())} · 闯关测试</div>
-    <div class="qhead">📝「${item.n}」模拟测试 · 第 ${PT.k+1}/${PT.qs.length} 题</div>
-    <div class="muted">JLPT 风格的原创测试题。错 4 题以上要回去再练一下。目前错了 ${PT.wrong} 题。</div>`+
+    <div class="qhead">📝「${stg.n}」测试 · 第 ${PT.k+1}/${PT.qs.length} 题</div>
+    <div class="muted">对 ${Math.ceil(PT.qs.length*0.9)} 题以上通关。目前错了 ${PT.wrong} 题。</div>`+
     body+q.opts.map((x,j)=>`<button class="opt" data-i="${j}" onclick="answerPTest(${j},this)">${esc(x)}</button>`).join("")+
     `<div id="ptfb"></div>`;
   hideBar(); renderAll(); scrollQ();
@@ -289,18 +383,17 @@ function answerPTest(j,el){
   PT.ans=j;
   const ok=q.opts[j]===q.k;
   markChoice(q.opts.indexOf(q.k),el,ok);
-  if(!ok){
-    PT.wrong++;
-    srsAdd({kind:"chain",vi:VERBS.indexOf(q.v),ops:q.ops,j:q.ops.length-1,cat:opCat(q.ops[q.ops.length-1])});
-  }
+  const g=grp(q.v),key=PATH[q.i].id+"|"+g,p=P();
+  p.m[key]=Math.max(0,Math.min(5,mOf(key)+(ok?1:-2)));
+  if(!ok){PT.wrong++;wrAdd({i:q.i,g,vk:q.v.k,ops:q.ops});}
   const ch=record(ok,opCat(q.ops[q.ops.length-1]));
-
   save();
   $("ptfb").innerHTML=(ok?`<div class="ok-h">✓ 正确</div>`:`<div class="ng-h">✗ 正确答案是「${esc(q.k)}」</div>`)+
     (q.kind==="sent"?`<div class="muted">${esc(q.e.ja)}</div>`:"")+
     ch.map(c=>`<div class="celebrate">${c}</div>`).join("");
   showBar(PT.k<PT.qs.length-1?"下一题 →":"看测试结果 →");
 }
+
 function ptestNext(){
   if(!PT||PT.ans===null) return;
   PT.k++; PT.ans=null;
@@ -308,47 +401,35 @@ function ptestNext(){
   else endPTest();
 }
 function endPTest(){
-  const i=PT.i,d=itemOf(i),item=PATH[i],total=PT.qs.length,score=total-PT.wrong;
+  const s=PT.s,st=stOf(s),stg=STAGES[s],total=PT.qs.length,score=total-PT.wrong,need=Math.ceil(total*0.9);
+  st.tries=(st.tries||0)+1;
+  st.best=Math.max(st.best||0,score/total);
   let h;
-  if(PT.wrong>=4){
-    d.done=Math.max(0,pT()-pR());
-    d.tries=(d.tries||0)+1;
-    h=`<div class="ng-h">得分 ${score}/${total}，还差一点点</div>
-      <p>错了 ${PT.wrong} 题。我们回去把「${item.n}」再练 ${pR()} 题，然后再考一次。第一次没过很正常，多练几次就稳了！</p>
-      <div class="hint">复习一下规则：<br>${[...new Set(item.tpl.map(t=>t[t.length-1]))].map(o=>OPS[o].label+"："+(HINT[o]||"")).join("<br>")}</div>`;
-  } else {
-    d.passed=true;
-    d.passDate=today();
-    const nx=PATH[i+1];
-    if(nx&&pathState().sel===i) pathState().sel=i+1;
-    h=`<div class="ok-h">🎉 得分 ${score}/${total}，「${item.n}」通关！</div>
-      <p>${nx?`下一关：「${nx.n}」（${nx.lv}・${nx.l>50?"N3":"第"+nx.l+"课"}）。${esc(pname())}太棒了，继续加油！`:"全部关卡都完成了！"}</p>`;
+  if(score>=need){
+    st.passed=true; st.passDate=today();
+    delete P().sel; PSKIP=false;
+    const nx=STAGES[s+1];
+    let msg;
+    if(!nx) msg="全部关卡都完成了！";
+    else if(stLesson(s+1)>pcfg().lesson) msg=`下一关「${nx.n}」是${stLabel(s+1)}的内容。课本学到那里后，在「课本进度」里选一下就能开始。`;
+    else msg=`下一关：「${nx.n}」（${stLabel(s+1)}）。${esc(pname())}太棒了，继续加油！`;
+    h=`<div class="ok-h">🎉 得分 ${score}/${total}，「${stg.n}」通关！</div><p>${msg}</p>`;
     confetti();
+  } else {
+    h=`<div class="ng-h">得分 ${score}/${total}，还差 ${need-score} 题</div>
+      <p>错的题已经放进复习计划，过几天会再出。可以继续练习，也可以随时再考，每次的题目都会换。</p>`;
   }
   save();
   PT=null; phase="none";
-
-  $("q").innerHTML=`<div class="qhead">📝 测试结果</div>${h}<div class="btns"><button class="btn main" onclick="newQuestion()">继续练习</button></div>`;
+  $("q").innerHTML=`<div class="qhead">📝 测试结果</div>${h}<div class="btns"><button class="btn main" onclick="newQuestion()">继续练习</button>${score>=need?"":`<button class="btn" onclick="pathTest(${s})">马上再考一次</button>`}</div>`;
   hideBar(); renderAll(); scrollQ();
 }
+
+// ===== 接进原来的程序 =====
 
 const _recBeforePath=window.record;
 window.record=function(ok,cats){
   const ch=_recBeforePath(ok,cats);
-  // 记下这道题答对没有：答对的动词／填空以后优先不再出，答错的重新排进去
-  if(cur&&PLAST&&(cur.pathItem===PLAST.i||cur.pathOld===PLAST.i)){
-    const d=itemOf(PLAST.i);
-    if(PLAST.v){d.okv=d.okv||{};if(ok) d.okv[PLAST.v]=1; else delete d.okv[PLAST.v];}
-    if(PLAST.f!==undefined){d.okf=d.okf||{};if(ok) d.okf[PLAST.f]=1; else delete d.okf[PLAST.f];}
-  }
-  if(isPath()&&cur&&cur.pathItem!==undefined){
-    const d=itemOf(cur.pathItem),t=today();
-    if(d.day!==t){d.day=t;d.dn=0;}
-    d.done++; d.dn++;
-    const nm=PATH[cur.pathItem].n;
-    if(d.done===pT()) ch.push(`🎯「${nm}」已经练够 ${pT()} 题！接下来可以参加模拟测试了。`);
-    else if(d.dn===pD()) ch.push(`今天「${nm}」已经练了 ${pD()} 题，新内容就到这里。接下来复习以前学过的内容，分几天练记得更牢！`);
-  }
   if(ok&&isPath()){
     const m={3:"👍 连对3题，好的开始！",8:"🌟 连对8题，越来越稳了！",15:"🔥 连对15题！太厉害了！",25:"🏆 连对25题！已经掌握得很好了！",40:"👑 连对40题！简直是变形小达人！"}[S.streak];
     if(m){ch.push(m);if(S.streak>=15) confetti();}
@@ -358,25 +439,27 @@ window.record=function(ok,cats){
 
 const _topLabelBeforePath=window.topLabel;
 window.topLabel=function(){
-  if(cur&&cur.pathItem!==undefined&&!cur.review){
-    const d=itemOf(cur.pathItem);
-
-    return `🌱 闯关「${PATH[cur.pathItem].n}」 · ${d.done}/${pT()}（今天 ${dayN(d)}/${pD()}）`;
+  if(cur&&cur.pathQ){
+    const i=cur.pathItem;
+    let t=`${cur.pathRev?"🔁 错题复习":"🌱 闯关"}「${PATH[i].n}」`;
+    if(PLAST&&PLAST.i===i&&PLAST.g){
+      const m=mOf(PATH[i].id+"|"+PLAST.g);
+      t+=` · ${GN[PLAST.g]}动词 ${"●".repeat(m)}${"○".repeat(5-m)}`;
+    }
+    return t;
   }
-  if(cur&&cur.pathOld!==undefined) return `🔁 复习已通关的「${PATH[cur.pathOld].n}」`;
   return _topLabelBeforePath();
 };
 
 const _pickSmartBeforePath=window.pickSmart;
 window.pickSmart=function(){
   if(!isPath()) return _pickSmartBeforePath();
-  if(typeof pathState().sel==="number") return {type:"path"};
-  if(itemOf(curItem()).passed) return _pickSmartBeforePath();
   return {type:"path"};
 };
 
 const _startTypeBeforePath=window.startType;
 window.startType=function(t,o){
+
   if(t==="path") return pathStart(o||{});
   return _startTypeBeforePath(t,o);
 };
@@ -393,7 +476,6 @@ window.dayStat=function(d,k){
 window.judge=function(a,b){
   const qa=a.c>=(a.g||MIN),qb=b.c>=(b.g||MIN);
   if(qa&&qb){
-
     if(a.p!==b.p) return {w:a.p>b.p?0:1};
     if(a.c!==b.c) return {w:a.c>b.c?0:1};
     return {w:-1};
@@ -409,6 +491,7 @@ window.statusText=function(d,k){
   if(x.c<x.g) return {txt:`${pct(x)}%（${x.c}/${x.g}题）· 未达标`,cls:"miss"};
   return {txt:`${pct(x)}%（${x.c}题）`,cls:"okd"};
 };
+
 
 window.renderPK=function(){
   const t=today(),y=addDays(t,-1);
@@ -426,7 +509,6 @@ window.renderPK=function(){
     else st="已达标 ✓";
     h+=`<div class="pkrow">
       <div class="pkname"><span>${jn.w===i?'<span class="crown">♛ </span>':""}${esc(PROFILES[i].name)}</span><span>${x.c}/${x.g} 题 · 正确率 ${x.c?pct(x)+"%":"—"}</span></div>
-
       <div class="pkbar"><div class="p${i}" style="width:${Math.min(100,x.c/x.g*100)}%"></div></div>
       <div class="muted">${st}</div></div>`;
   });
@@ -443,6 +525,7 @@ window.renderPK=function(){
   }
   const wins=[0,0,0],rows=[];
   let k=first,guard=0;
+
   while(k<t&&guard<400){
     const s=D.map(d=>dayStat(d,k)),r=judge(s[0],s[1]);
     if(r.w>=0) wins[r.w]++; else if(!r.none) wins[2]++;
@@ -459,7 +542,6 @@ window.renderPK=function(){
     h+=`</table>`;
   } else h+=`<div class="muted" style="margin-top:6px">从明天开始，每天的结果都会记录在这里。</div>`;
   $("pk").innerHTML=h;
-
   if(typeof renderTravel==="function") renderTravel();
 };
 
@@ -473,33 +555,43 @@ window.renderDash=function(){
   }
   let h=`<div class="lmode"><span>学习模式：</span>
     <select onchange="setLMode(this.value)">
-      <option value="path" ${p?"selected":""}>🌱 闯关（按《大家的日语》顺序，一个语法练够再考试）</option>
+      <option value="path" ${p?"selected":""}>🌱 闯关（按《大家的日语》顺序，学会一关考一关）</option>
       <option value="adv" ${!p?"selected":""}>🚀 进阶（各种题型随机混合）</option>
     </select></div>`;
+
   if(p){
-    const c=pcfg(),i=curItem(),d=itemOf(i),item=PATH[i],left=pvLeft(i);
-    let status;
-    if(d.passed) status="✓ 这一关已经通关，现在是复习模式（可以在上面换别的关卡）";
-    else if(d.done>=pT()) status="📝 可以参加模拟测试了";
-    else status=`练习 ${d.done}/${pT()} ｜ 今天新题 ${dayN(d)}/${pD()}`;
-    status+=left?` ｜ 还没答对过的动词还剩 ${left} 个`:" ｜ 常用动词都答对过了，现在是复习";
+    const c=pcfg(),s=curStage(),st=stOf(s),sk=skillsOf(s);
+    const good=sk.filter(k=>mOf(k)>=4).length,due=wrDue().length,all=P().wr.length;
+    let status=st.passed?"✓ 这一关已经通关，现在是复习":`掌握 ${good}/${sk.length} 个知识点${good===sk.length?" · 可以参加测试了":""}`;
+    status+=` ｜ 最好测试成绩 ${st.tries?Math.round(st.best*100)+"%":"还没考"}`;
+    status+=` ｜ 错题复习：今天 ${due} 题（计划里共 ${all} 题）`;
+    const nx=STAGES[s+1];
+    let lock="";
+    if(nx&&!unlocked(s+1)){
+      lock=st.passed
+        ?`<div class="muted">🔒 下一关「${nx.n}」是${stLabel(s+1)}的内容。课本学到那里后，在上面「课本进度」里选一下就能开始。</div>`
+        :`<div class="muted">🔒 测试达到 90% 才能解锁下一关「${nx.n}」。测试随时可以考，每次题目都不一样。</div>`;
+    }
+    const sklist=STAGES[s].items.map(i=>`<div class="pitem">${PATH[i].n}：`+
+      [1,2,3].filter(g=>sk.indexOf(PATH[i].id+"|"+g)>=0).map(g=>`${GN[g]} ${dots(mOf(PATH[i].id+"|"+g))}`).join("　")+`</div>`).join("");
     h+=`<div class="pathbox">
       <div class="pcfg">
         <label>课本进度：<select onchange="setPcfg('lesson',this.value)">${Array.from({length:51},(x,k)=>k+1).map(n=>`<option value="${n}" ${n===c.lesson?"selected":""}>${n===51?"初级学完（TRY N3）":"第 "+n+" 课"}</option>`).join("")}</select></label>
-        <label>当前关卡：<select onchange="setPItem(this.value)">${PATH.map((it,k)=>`<option value="${k}" ${k===i?"selected":""}>${itemOf(k).passed?"✅ ":""}${k+1}. ${it.n}（${it.l>50?"N3":"第"+it.l+"课"}）</option>`).join("")}</select></label>
-        <label>每个语法练习量：<select onchange="setPcfg('target',this.value)">${[80,120,200].map(n=>`<option value="${n}" ${n===c.target?"selected":""}>${n}题</option>`).join("")}</select></label>
-        <label>每天新题：<select onchange="setPcfg('day',this.value)">${[15,20,30,40].map(n=>`<option value="${n}" ${n===c.day?"selected":""}>${n}题</option>`).join("")}</select></label>
+        <label>当前关卡：<select onchange="setPItem(this.value)">${STAGES.map((x,k)=>`<option value="${k}" ${k===s?"selected":""} ${unlocked(k)?"":"disabled"}>${stOf(k).passed?"✅ ":unlocked(k)?"":"🔒 "}${k+1}. ${x.n}（${stLabel(k)}）</option>`).join("")}</select></label>
       </div>
-      <b>当前关卡 ${i+1}/${PATH.length}：「${item.n}」（${item.lv}・${item.l>50?"N3":"第 "+item.l+" 课"}）</b><br>${status}${d.tries?` ｜ 已重练 ${d.tries} 次`:""}
-      <div class="barw"><div style="width:${Math.min(100,d.done/pT()*100)}%"></div></div>
-
-      <details><summary>查看全部关卡（点一下就切换到那一关）</summary>${PATH.map((it,k)=>{
-        const x=itemOf(k);
-        const icon=x.passed?"✅":k===i?"▶️":"⬜";
-        return `<div class="pitem" style="cursor:pointer" onclick="setPItem(${k})">${icon} ${k+1}. ${it.n}（${it.l>50?"TRY N3":"第"+it.l+"课"}）${x.passed?" 通关":` ${x.done}/${pT()}`}</div>`;
+      <b>当前关卡 ${s+1}/${STAGES.length}：「${STAGES[s].n}」（${stLabel(s)}）</b><br>${status}
+      <div class="barw"><div style="width:${sk.length?good/sk.length*100:0}%"></div></div>
+      ${sklist}
+      <div class="btns"><button class="btn" onclick="pathTest(${s})">📝 参加测试（${TN} 题）</button></div>
+      ${lock}
+      <details><summary>查看全部关卡</summary>${STAGES.map((x,k)=>{
+        const y=stOf(k);
+        const icon=y.passed?"✅":k===s?"▶️":unlocked(k)?"⬜":"🔒";
+        return `<div class="pitem"${unlocked(k)?` style="cursor:pointer" onclick="setPItem(${k})"`:""}>${icon} ${k+1}. ${x.n}（${stLabel(k)}）${y.tries?` 最好 ${Math.round(y.best*100)}%`:""}</div>`;
       }).join("")}</details></div>`;
   }
   $("dash").insertAdjacentHTML("beforeend",h);
+
 };
 
 document.body.insertAdjacentHTML("beforeend",`<div id="nextbar" class="nextbar hidden"><button class="btn main" id="nextbtn" onclick="stickyNext()">下一题 →</button></div>`);
@@ -512,11 +604,14 @@ function scrollQ(){const q=$("q");if(q&&!setup) q.scrollIntoView({behavior:"smoo
 function stickyNext(){
   if(PT) return ptestNext();
   hideBar();
+  if(cur&&cur.type==="pchoice") return newQuestion();
   next();
 }
 
 const _finishBeforeBar=window.finish;
 window.finish=function(ok,body,cheers){
+  // 闯关的题：记下这道题有没有错过
+  if(cur&&cur.pathQ&&PLAST&&!PLAST.done){PLAST.seen=true;if(!ok) PLAST.bad=true;}
   _finishBeforeBar(ok,body,cheers);
   showBar(nextLabel()+" →");
   const r=$("res");
@@ -525,11 +620,11 @@ window.finish=function(ok,body,cheers){
 const _showChainBeforeBar=window.showChain;
 window.showChain=function(){
   hideBar();
-
   _showChainBeforeBar();
   scrollQ();
 };
 const _retryBeforeBar=window.retry;
+
 window.retry=function(){
   hideBar();
   _retryBeforeBar();
