@@ -1,4 +1,4 @@
-// snow.js — ☃️ 圣诞堆雪人（大富翁里）＋ 降临节日历 ＋ 圣诞老人的礼物
+// snow.js — ☃️ 圣诞堆雪人（大富翁里）＋ 雪人小广场（地图上，会做动作）＋ 降临节日历 ＋ 圣诞老人的礼物
 // 12/1～12/25 可以堆雪人；12/26 起慢慢融化；1/1 全部消失
 (function(){
 const YEAR=new Date().getFullYear();
@@ -25,12 +25,28 @@ const CAT=[
 ];
 const CATM={};CAT.forEach(c=>{CATM[c[0]]=c;});
 
+// ===== 雪人会做的动作（用日语说，雪人就会动）=====
+// m：能认出来的写法（ます形、辞书形、て形、汉字都行）。顺序有关系：「ふるえ」要排在「ふる」前面
+const ACTS=[
+  {k:"shiver",w:"ふるえます",zh:"发抖",fx:"❄️",m:["ふるえ","震え","さむ","寒"]},
+  {k:"dance",w:"おどります",zh:"跳舞",fx:"✨",m:["おど","踊","ダンス"]},
+  {k:"jump",w:"ジャンプします",zh:"跳起来",fx:"",m:["ジャンプ","とび","とぶ","とん","跳","飛"]},
+  {k:"spin",w:"まわります",zh:"转圈",fx:"🌀",m:["まわ","回"]},
+  {k:"wave",w:"てを ふります",zh:"挥手",fx:"👋",m:["ふり","ふる","ふっ","振","バイバイ","てを"]},
+  {k:"walk",w:"あるきます",zh:"走路",fx:"",m:["あるき","あるく","あるい","歩"]},
+  {k:"slide",w:"すべります",zh:"滑冰",fx:"⛸️",m:["すべ","滑"]},
+  {k:"sing",w:"うたいます",zh:"唱歌",fx:"🎵",m:["うた","歌"]},
+  {k:"laugh",w:"わらいます",zh:"笑",fx:"😆",m:["わら","笑"]},
+  {k:"cry",w:"なきます",zh:"哭",fx:"💧",m:["なき","なく","ないて","泣"]},
+  {k:"bow",w:"おじぎします",zh:"鞠躬",fx:"",m:["おじぎ","辞儀"]},
+  {k:"sleep",w:"ねます",zh:"睡觉",fx:"💤",m:["ねま","ねる","ねて","寝","おやすみ"]}
+];
+
 // ===== 圣诞单词、句子 =====
 const XW=[["クリスマス","","圣诞节"],["サンタクロース","","圣诞老人"],["トナカイ","","驯鹿"],["プレゼント","","礼物"],["ツリー","","圣诞树"],
   ["ケーキ","","蛋糕"],["ゆき","雪","雪"],["ゆきだるま","雪だるま","雪人"],["くつした","靴下","袜子"],["えんとつ","煙突","烟囱"],
   ["ほし","星","星星"],["すず","鈴","铃铛"],["てぶくろ","手袋","手套"],["マフラー","","围巾"],["ぼうし","帽子","帽子"],
   ["そり","","雪橇"],["ろうそく","","蜡烛"],["イルミネーション","","彩灯装饰"],["にんじん","人参","胡萝卜"],["さむい","寒い","冷"],
-
   ["ふゆやすみ","冬休み","寒假"],["かざります","飾ります","装饰"],["あけます","開けます","打开"],["うたいます","歌います","唱歌"],
   ["メリークリスマス","","圣诞快乐"],["よいおとしを","良いお年を","祝你过个好年"],["おおそうじ","大掃除","大扫除"],
   ["としこしそば","年越しそば","跨年荞麦面"],["てがみ","手紙","信"],["チキン","","鸡肉"]];
@@ -63,7 +79,6 @@ const ADV=[
   ["🎄","圣诞树的习惯来自德国，后来才传遍全世界。"],
   ["🧦","圣尼古拉斯偷偷往穷人家扔金币，正好掉进晾着的袜子里，这就是挂袜子的由来。"],
   ["🇳🇱","荷兰孩子在 12 月 5 日的圣尼古拉斯节收礼物。"],
-
   ["🦌","1823 年的一首诗写了 8 头驯鹿拉雪橇、圣诞老人从烟囱下来。"],
   ["🎅","圣诞老人的原型圣尼古拉斯，是 4 世纪米拉（今天的土耳其）的一位主教。"],
   ["🇩🇪","德国的圣诞市集有热红酒、姜饼和史多伦面包。"],
@@ -93,10 +108,10 @@ const f=x=>Math.round(x*10)/10;
 function hh(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");}
 function rp(a){return a[Math.floor(Math.random()*a.length)];}
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function toHira(s){return String(s).replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));}
 function meltOf(){const d=ymd().d;return d<=25?0:Math.min(0.9,(d-25)/7);}
 function canBuild(){return ymd().d<=25;}
 function SN(P){
-
   if(!P) return null;
   if(!P.snow||P.snow.y!==YEAR) P.snow={y:YEAR,coins:START_COINS,got:{"skin:white":1},cur:{skin:"white"},done:false,adv:{}};
   return P.snow;
@@ -129,7 +144,6 @@ function shapeEl(shape,cx,cy,r,attr){
   return `<circle cx="${cx}" cy="${cy}" r="${r}" ${attr}/>`;
 }
 function topY(shape,cy,r){const g=geo(shape,r);return g.t==="e"?cy-g.ry:g.t==="r"?cy-g.h/2:g.t==="p"?cy-r*0.88:cy-r;}
-
 function capPath(cx,cy,r){
   const y0=cy-r*0.22,L=cx-r*1.5,R=cx+r*1.5,n=6,w=(R-L)/n;
   let d=`M${f(L)} ${f(cy-r*1.6)} L${f(R)} ${f(cy-r*1.6)} L${f(R)} ${f(y0)}`;
@@ -162,7 +176,6 @@ function star(cx,cy,R,fill,st){
 function arm(s){
   const x0=42,y0=106,x1=14,y1=84;
   if(s==="branch") return `<g stroke="#7a4a21" stroke-width="3" stroke-linecap="round" fill="none"><path d="M${x0} ${y0} L${x1} ${y1}"/><path d="M24 92 L18 80"/><path d="M19 88 L9 89"/></g>`;
-
   if(s==="mitten") return `<path d="M${x0} ${y0} L${x1+4} ${y1+4}" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/><ellipse cx="${x1}" cy="${y1}" rx="7" ry="8.5" fill="#e03141" transform="rotate(-40 ${x1} ${y1})"/><ellipse cx="${x1+7}" cy="${y1-4}" rx="2.8" ry="4" fill="#e03141" transform="rotate(30 ${x1+7} ${y1-4})"/>`;
   if(s==="cane"){const d=`M${x0} ${y0} L${x1+2} ${y1+2} q-6 -6 -1 -11 q5 -4 9 1`;return `<path d="${d}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#e03141" stroke-width="5" fill="none" stroke-dasharray="4 4"/>`;}
   if(s==="wand") return `<path d="M${x0} ${y0} L${x1+3} ${y1+3}" stroke="#b07a2a" stroke-width="2.5" stroke-linecap="round"/>`+star(x1,y1,7,"#ffd43b","#e0a800");
@@ -195,7 +208,6 @@ function hat(s,ty){
   if(s==="santa") return `<path d="M44 ${ty+1} Q50 ${ty-20} 66 ${ty-24} Q78 ${ty-22} 80 ${ty-10} L76 ${ty+1}Z" fill="#d6333d"/><rect x="41" y="${ty-3}" width="38" height="7" rx="3.5" fill="#fff" stroke="#ddd"/><circle cx="80" cy="${ty-10}" r="4.5" fill="#fff" stroke="#ddd"/>`;
   if(s==="beanie") return `<path d="M42 ${ty+2} Q42 ${ty-20} 60 ${ty-21} Q78 ${ty-20} 78 ${ty+2}Z" fill="#3b82c4"/><rect x="41" y="${ty-2}" width="38" height="6" rx="3" fill="#2f6aa1"/><path d="M46 ${ty-8} H74 M48 ${ty-14} H72" stroke="#fff" stroke-width="2"/><circle cx="60" cy="${ty-22}" r="5" fill="#fff"/>`;
   if(s==="crown") return `<polygon points="45,${ty+1} 45,${ty-12} 52,${ty-5} 60,${ty-16} 68,${ty-5} 75,${ty-12} 75,${ty+1}" fill="#ffd43b" stroke="#d4a017"/><circle cx="60" cy="${ty-4}" r="2" fill="#e03141"/><circle cx="50" cy="${ty-3}" r="1.5" fill="#4dabf7"/><circle cx="70" cy="${ty-3}" r="1.5" fill="#4dabf7"/>`;
-
   if(s==="antlers") return `<g stroke="#8b5a2b" stroke-width="3" fill="none" stroke-linecap="round"><path d="M50 ${ty+2} L44 ${ty-16} M46 ${ty-10} L38 ${ty-14} M45 ${ty-14} L49 ${ty-21}"/><path d="M70 ${ty+2} L76 ${ty-16} M74 ${ty-10} L82 ${ty-14} M75 ${ty-14} L71 ${ty-21}"/></g><rect x="46" y="${ty-2}" width="28" height="4" rx="2" fill="#d6333d"/>`;
   return "";
 }
@@ -214,8 +226,9 @@ function svg(c,W,melt){
     (sk==="ice"?`<filter id="${id}-gl" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#6ec1ff"/></filter>`:"")+
     (c.scarf==="rainbow"?`<linearGradient id="${id}-sc"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".33" stop-color="#ffd43b"/><stop offset=".66" stop-color="#51cf66"/><stop offset="1" stop-color="#4dabf7"/></linearGradient>`:"");
   let b="";
-  if(c.armL) b+=arm(c.armL);
-  if(c.armR) b+=`<g transform="translate(120 0) scale(-1 1)">${arm(c.armR)}</g>`;
+  // 手单独包一层，做动作时手会动
+  if(c.armL) b+=`<g class="snAL">${arm(c.armL)}</g>`;
+  if(c.armR) b+=`<g transform="translate(120 0) scale(-1 1)"><g class="snAR">${arm(c.armR)}</g></g>`;
   b+=c.bot?ball(c.bot,60,BCY,BR,fill,id,"b"):`<circle cx="60" cy="${BCY}" r="${BR}" fill="none" stroke="#9fb3c8" stroke-dasharray="4 4"/>`;
   b+=c.top?ball(c.top,60,TCY,TR,fill,id,"t"):`<circle cx="60" cy="${TCY}" r="${TR}" fill="none" stroke="#9fb3c8" stroke-dasharray="4 4"/>`;
   if(c.scarf) b+=scarf(c.scarf,id);
@@ -228,7 +241,6 @@ function svg(c,W,melt){
   return `<svg viewBox="0 0 120 165" width="${f(W)}" height="${f(W*165/120)}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>`+
     `<ellipse cx="60" cy="157" rx="${f(26+melt*26)}" ry="${f(4+melt*3)}" fill="${melt?"#bfe3ff":"rgba(0,0,0,.08)"}"/>`+
     `<g transform="translate(60 156) scale(${sx} ${sy}) translate(-60 -156)"${sk==="ice"?` filter="url(#${id}-gl)"`:""}>${b}</g></svg>`;
-
 }
 
 // ===== 样式 =====
@@ -250,9 +262,55 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .sn-day.op{background:#eef9f1;border-color:#1f6b45}
 .sn-day.lock,.sn-day.miss{opacity:.5}
 @keyframes snpulse{50%{transform:scale(1.06)}}
-#sn-pend{position:fixed;left:8px;bottom:96px;z-index:45;display:flex;gap:4px;align-items:flex-end;background:rgba(255,255,255,.8);border-radius:14px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.sn-p1{text-align:center;font-size:11px;color:#555}
-.sn-pmin{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;border:1px solid #ccc;background:#fff;font-size:12px;line-height:16px;cursor:pointer;padding:0}
+
+/* 雪人小广场（地图卡片里） */
+#sn-box{margin:10px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(#e3f1ff,#f8fcff);border:1px solid #d6e6f5}
+.sn-title{font-weight:bold;margin-bottom:4px}
+.sn-title .muted{font-weight:normal;font-size:12px;margin-left:6px}
+.sn-figs{display:flex;justify-content:center;gap:28px;align-items:flex-end;min-height:140px}
+.sn-slot{position:relative;text-align:center}
+.sn-nm{font-size:12px;color:#555}
+.sn-fig{display:inline-block;transform-origin:50% 95%}
+.sn-say{text-align:center;font-size:14px;min-height:20px;margin:4px 0;color:#1f6b45}
+.sn-ctl .inputrow{display:flex;gap:6px}
+.sn-ctl .inputrow input{flex:1;min-width:0;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.sn-ctl .mini .muted{font-size:11px}
+.sn-fx{position:absolute;top:10%;font-size:18px;pointer-events:none;animation:snfx 1.8s ease-out forwards}
+@keyframes snfx{from{opacity:1;transform:translate(0,0)}to{opacity:0;transform:translate(12px,-46px)}}
+.snAL,.snAR{transform-box:fill-box;transform-origin:100% 100%}
+
+.sn-idle .sn-fig{animation:snbob 3s ease-in-out infinite}
+@keyframes snbob{50%{transform:translateY(-3px)}}
+.sn-a-dance .sn-fig{animation:sndance .6s ease-in-out 4}
+.sn-a-dance .snAL,.sn-a-dance .snAR{animation:snwave .3s ease-in-out 8}
+@keyframes sndance{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-12deg) translateY(-6px)}75%{transform:rotate(12deg) translateY(-6px)}}
+.sn-a-jump .sn-fig{animation:snjump .6s cubic-bezier(.3,.7,.4,1) 3}
+@keyframes snjump{0%,100%{transform:translateY(0) scaleY(1)}10%{transform:scaleY(.85)}45%{transform:translateY(-28px) scaleY(1.05)}}
+.sn-a-spin .sn-fig{animation:snspin 1.2s ease-in-out 2}
+@keyframes snspin{from{transform:perspective(400px) rotateY(0)}to{transform:perspective(400px) rotateY(360deg)}}
+.sn-a-wave .sn-fig{animation:sntilt 2.4s ease-in-out}
+.sn-a-wave .snAR{animation:snwave .4s ease-in-out 6}
+@keyframes sntilt{25%,75%{transform:rotate(-4deg)}}
+@keyframes snwave{50%{transform:rotate(-35deg)}}
+.sn-a-walk .sn-fig{animation:snwalk 2.4s ease-in-out}
+@keyframes snwalk{0%,100%{transform:translateX(0)}12%{transform:translate(6px,-4px)}25%{transform:translateX(12px)}37%{transform:translate(18px,-4px)}50%{transform:translateX(24px)}62%{transform:translate(18px,-4px)}75%{transform:translateX(12px)}87%{transform:translate(6px,-4px)}}
+.sn-a-slide .sn-fig{animation:snslide 2.4s ease-in-out}
+@keyframes snslide{25%{transform:translateX(-24px) rotate(-6deg)}75%{transform:translateX(24px) rotate(6deg)}}
+.sn-a-sing .sn-fig{animation:snsway 1.2s ease-in-out 2}
+@keyframes snsway{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.sn-a-laugh .sn-fig{animation:snlaugh .18s linear 12}
+@keyframes snlaugh{50%{transform:translateY(-3px) scale(1.03)}}
+.sn-a-cry .sn-fig{animation:sncry 2.4s ease-in-out}
+@keyframes sncry{30%,80%{transform:translateY(3px) scaleY(.94)}}
+.sn-a-bow .sn-fig{animation:snbow 1.2s ease-in-out 2}
+@keyframes snbow{40%,60%{transform:perspective(300px) rotateX(28deg)}}
+.sn-a-sleep .sn-fig{animation:snsleep 2.4s ease-in-out}
+@keyframes snsleep{30%,80%{transform:rotate(-14deg)}}
+.sn-a-shiver .sn-fig{animation:snshiver .08s linear 30}
+@keyframes snshiver{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.sn-a-huh .sn-fig{animation:snhuh 1.2s ease-in-out}
+@keyframes snhuh{30%,70%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.sn-idle .sn-fig{animation:none}}
 </style>`);
 
 // ===== 雪人面板（显示在大富翁里）=====
@@ -261,7 +319,6 @@ function panel(){
   const M=MONO.me();if(!M) return;
   const s=SN(M),open=canBuild(),on=MONO.nameOf(MONO.oid());
   const tabs=[["build","☃️ 我的雪人"],["coin",COIN+" 赚雪花币"],["adv","🗓️ 降临节日历"],["other","👀 "+on+"的雪人"]];
-
   let html=`<div class="qhead">☃️ 圣诞堆雪人</div>
     <div class="sn-coins">${COIN} 雪花币 <b>${s.coins}</b>　·　🎲 骰子 <b>${M.dice}</b></div>
     ${open?"":`<div class="hint">圣诞节过完了，雪人正在慢慢融化，1 月 1 日会消失。商店已经关门啦。</div>`}
@@ -290,11 +347,10 @@ function buildHtml(s,open){
       (s.coins<pr?`<div class="muted">雪花币不够，去「${COIN} 赚雪花币」答题，或者用骰子换。</div>`:"");
   }
   const ready=s.cur.bot&&s.cur.top;
-  x+=s.done?`<div class="cheer">✅ 已经挂起来了，改装以后挂件会自动更新。</div>`
-    :`<div class="btns"><button class="btn${ready?" main":""}" data-sn="done" ${ready&&open?"":"disabled"}>🎄 堆好了！挂起来</button></div>`;
-  x+=`<div class="muted">${ready?"":"至少要有下面的大球和上面的小球才能挂起来。"}每个零件单独购买，左右手、左右眼可以不一样。</div>`;
+  x+=s.done?`<div class="cheer">✅ 已经放到地图上的「雪人小广场」了，改装以后会自动更新。</div>`
+    :`<div class="btns"><button class="btn${ready?" main":""}" data-sn="done" ${ready&&open?"":"disabled"}>🎄 堆好了！放到小广场</button></div>`;
+  x+=`<div class="muted">${ready?"":"至少要有下面的大球和上面的小球才能放出去。"}每个零件单独购买，左右手、左右眼可以不一样。</div>`;
   return x+`</div></div>`;
-
 }
 function coinHtml(s,M,open){
   return `<div class="note">每答一题要先投 1 ${COIN}：答对拿回 2 ${COIN}，答错不再扣，但投进去的那 1 个拿不回来。<br>题目有圣诞单词、圣诞句子，还有平时的日语题。</div>
@@ -319,7 +375,7 @@ function advHtml(s){
 function otherHtml(on){
   const os=oSnow();
   if(!os||!(os.cur.bot||os.cur.top)) return `<div class="muted">${hh(on)} 还没开始堆雪人。</div>`;
-  return `<div style="text-align:center"><div class="sn-stage">${svg(os.cur,170,meltOf())}</div><div class="muted">${os.done?"已经挂起来了":"还在堆……"}</div></div>`;
+  return `<div style="text-align:center"><div class="sn-stage">${svg(os.cur,170,meltOf())}</div><div class="muted">${os.done?"已经放到小广场了":"还在堆……"}</div></div>`;
 }
 function act(a){
   const M=MONO.me(),s=SN(M),open=canBuild();
@@ -327,7 +383,6 @@ function act(a){
   if(cmd==="tab"){TAB=arg;TRY=null;ADVSHOW="";return panel();}
   if(cmd==="cat"){CATSEL=arg;TRY=null;return panel();}
   if(cmd==="it"){
-
     if(s.got[CATSEL+":"+arg]){
       if(s.cur[CATSEL]===arg){if(CATSEL==="skin") s.cur.skin="white"; else delete s.cur[CATSEL];}
       else s.cur[CATSEL]=arg;
@@ -346,7 +401,7 @@ function act(a){
   }
   if(cmd==="done"){
     if(!(s.cur.bot&&s.cur.top)) return;
-    s.done=true;MONO.save();MONO.burst();MONO.toast("☃️ 雪人挂起来啦！");renderPend(true);
+    s.done=true;MONO.save();MONO.burst();MONO.toast("☃️ 雪人放到地图上的小广场啦！");renderStage(true);
     return panel();
   }
   if(cmd==="quiz") return quizQ();
@@ -360,7 +415,6 @@ function act(a){
     if(s.adv[n]){ADVSHOW=fx[0]+" "+hh(fx[1]);return panel();}
     if(k>t){MONO.toast("还没到这一天哦");return;}
     if(!goalMet(k)){MONO.toast(k===t?"完成今天的每日目标就能打开！":"那天没有完成每日目标，这一格打不开了");return;}
-
     const g=n===25?ADV_COINS*2:ADV_COINS;
     s.adv[n]=1;s.coins+=g;MONO.save();MONO.burst();
     ADVSHOW=fx[0]+" "+hh(fx[1])+` <b>+${g} ${COIN}</b>`;
@@ -393,7 +447,6 @@ function quizQ(){
   const e=document.getElementById("mono-ev");
   e.querySelectorAll(".opt").forEach(b=>{b.onclick=function(){
     if(b.disabled) return;
-
     const ok=+b.dataset.k===q.a;
     e.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.k===q.a) x.classList.add("right");});
     if(!ok) b.classList.add("wrong");
@@ -406,26 +459,96 @@ function quizQ(){
   };});
 }
 
-// ===== 屏幕左下角的挂件（两个人的雪人）=====
-let PKEY="";
-function renderPend(force){
-  const M=MONO.me();
-  const mine=M&&M.snow&&M.snow.y===YEAR&&M.snow.done?M.snow:null;
-  const os=oSnow(),his=os&&os.done?os:null;
-  let col=false;try{col=localStorage.getItem("snPend")==="min";}catch(e){}
-  const melt=meltOf(),key=JSON.stringify([mine&&mine.cur,his&&his.cur,melt,col]);
-  if(!force&&key===PKEY) return;
-  PKEY=key;
-  let el=document.getElementById("sn-pend");
-  if(!mine&&!his){if(el) el.remove();return;}
-  if(!el){el=document.createElement("div");el.id="sn-pend";document.body.appendChild(el);}
-  const w=col?40:68;
-  const one=(sn,id)=>`<div class="sn-p1">${svg(sn.cur,w,melt)}${col?"":`<div>${hh(MONO.nameOf(id))}</div>`}</div>`;
-  el.title=melt?"雪人正在慢慢融化……":"";
-  el.innerHTML=(mine?one(mine,MONO.pid()):"")+(his?one(his,MONO.oid()):"")+`<button class="sn-pmin">${col?"＋":"－"}</button>`;
-  el.querySelector(".sn-pmin").onclick=function(){try{localStorage.setItem("snPend",col?"max":"min");}catch(e){}renderPend(true);};
+// ===== 雪人小广场：放在「环游世界大富翁」地图卡片里，用日语让雪人做动作 =====
+let SKEY="",SEEN=null,INPV="",INFOCUS=false;
+function stageCard(){
+  const a=document.getElementById("mono-map");
+  if(a) return a;
+  return Array.prototype.find.call(document.querySelectorAll(".card"),c=>/环游世界大富翁/.test(c.textContent)&&!c.closest("#mono-ov"));
 }
-
+function matchAct(v){
+  const a=String(v||"").replace(/[\s\u3000]/g,""),b=toHira(a);
+  if(!a) return null;
+  for(const x of ACTS) for(const m of x.m) if(a.indexOf(m)>=0||b.indexOf(toHira(m))>=0) return x;
+  return null;
+}
+function play(slotId,k,who,word){
+  const el=document.getElementById(slotId);if(!el) return;
+  el.className="sn-slot";void el.offsetWidth;el.classList.add("sn-a-"+k);
+  const a=ACTS.find(x=>x.k===k);
+  if(a&&a.fx) for(let n=0;n<3;n++){
+    const s=document.createElement("span");
+    s.className="sn-fx";s.textContent=a.fx;
+    s.style.left=(25+Math.random()*50)+"%";s.style.animationDelay=(n*0.45)+"s";
+    el.appendChild(s);setTimeout(()=>s.remove(),3000);
+  }
+  const say=document.getElementById("sn-say");
+  if(say) say.textContent=who+"的雪人："+(word||(a?a.w:""))+(k==="huh"?"":"！");
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>{el.className="sn-slot sn-idle";},2700);
+}
+function doAct(k,said){
+  const M=MONO.me(),s=SN(M),a=ACTS.find(x=>x.k===k);if(!a) return;
+  play("sn-slot-me",k,MONO.nameOf(MONO.pid()),a.w);
+  if(typeof speak==="function") try{speak(a.w.replace(/\s/g,""));}catch(e){}
+  s.act={k,t:Date.now()};MONO.save();   // 对方那边也会看到这个动作
+}
+function cmd(){
+  const inp=document.getElementById("sn-cmd");if(!inp) return;
+  const v=inp.value.trim();if(!v) return;
+  const a=matchAct(v);
+  if(a){doAct(a.k);INPV="";inp.value="";}
+  else{
+    play("sn-slot-me","huh",MONO.nameOf(MONO.pid()),"🤔「"+v+"」？听不懂……试试下面的词吧");
+  }
+}
+function buildCtl(ctl){
+  ctl.innerHTML=`<div class="inputrow"><input type="text" id="sn-cmd" placeholder="用日语说个动作：おどります / ジャンプ / ねます" autocomplete="off"><button class="btn main" id="sn-go">やって！</button></div>`+
+    `<div class="sn-chips">${ACTS.map(a=>`<button class="mini" data-act="${a.k}">${a.w}<span class="muted">（${a.zh}）</span></button>`).join("")}</div>`;
+  const inp=ctl.querySelector("#sn-cmd");
+  inp.value=INPV;
+  inp.oninput=function(){INPV=inp.value;};
+  inp.onfocus=function(){INFOCUS=true;};
+  inp.onblur=function(){INFOCUS=false;};
+  inp.onkeydown=function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();cmd();}};
+  ctl.querySelector("#sn-go").onclick=cmd;
+  ctl.querySelectorAll("[data-act]").forEach(b=>{b.onclick=function(){doAct(b.dataset.act);};});
+  if(INFOCUS) inp.focus();
+}
+function renderStage(force){
+  const card=stageCard();
+  const M=MONO.me(),mine=M&&M.snow&&M.snow.y===YEAR&&M.snow.done?M.snow:null;
+  const os=oSnow(),his=os&&os.done?os:null;
+  let box=document.getElementById("sn-box");
+  if(!card||(!mine&&!his)){if(box) box.remove();return;}
+  if(!box||!card.contains(box)){
+    if(box) box.remove();
+    box=document.createElement("div");box.id="sn-box";
+    box.innerHTML=`<div class="sn-title">☃️ 雪人小广场<span class="muted">用日语说一个动作，雪人就会动起来</span></div>`+
+      `<div class="sn-figs" id="sn-figs"></div><div class="sn-say" id="sn-say"></div><div class="sn-ctl" id="sn-ctl"></div>`;
+    // 放在地图上方；找不到地图就放在卡片最后
+    const mp=card.querySelector("svg");let n=mp;
+    while(n&&n.parentNode!==card) n=n.parentNode;
+    if(n) card.insertBefore(box,n); else card.appendChild(box);
+    SKEY="";
+  }
+  const melt=meltOf(),key=JSON.stringify([mine&&mine.cur,his&&his.cur,melt]);
+  if(force||key!==SKEY){
+    SKEY=key;
+    const one=(sn,id,slot)=>`<div class="sn-slot sn-idle" id="${slot}"><div class="sn-fig">${svg(sn.cur,92,melt)}</div><div class="sn-nm">${hh(MONO.nameOf(id))}</div></div>`;
+    document.getElementById("sn-figs").innerHTML=(mine?one(mine,MONO.pid(),"sn-slot-me"):"")+(his?one(his,MONO.oid(),"sn-slot-ot"):"");
+  }
+  const ctl=document.getElementById("sn-ctl");
+  if(mine&&!ctl.firstChild) buildCtl(ctl);
+  if(!mine&&ctl.firstChild) ctl.innerHTML="";
+  // 对方让她的雪人做了动作：这边也播一次
+  if(SEEN===null) SEEN=(his&&his.act&&Date.now()-his.act.t>60000)?his.act.t:0;
+  if(his&&his.act&&his.act.t>SEEN){
+    SEEN=his.act.t;
+    const a=ACTS.find(x=>x.k===his.act.k);
+    play("sn-slot-ot",his.act.k,MONO.nameOf(MONO.oid()),a?a.w:"");
+  }
+}
 
 // ===== 大富翁里加「☃️ 堆雪人」按钮 =====
 function inject(){
@@ -458,7 +581,6 @@ function santa(){
 setInterval(function(){
   try{santa();}catch(e){console.error(e);}
   if(!window.MONO||!MONO.ready||!MONO.ready()) return;
-  try{inject();renderPend(false);}catch(e){console.error(e);}
-
+  try{inject();renderStage(false);}catch(e){console.error(e);}
 },600);
 })();
