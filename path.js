@@ -163,7 +163,7 @@ let PSKIP=false;   // 「再练一会儿」：这次先不提示考试
 function setLMode(v){
   S.lmode=v;
 
-  if(v==="path"&&(!S.goal||S.goal>=50)) S.goal=25;
+
   save(); renderAll();
   if(mode==="smart") newQuestion();
 }
@@ -464,17 +464,51 @@ window.startType=function(t,o){
   return _startTypeBeforePath(t,o);
 };
 
+// 每日目标：月月第一次换上这一版时设成 75 题，之后可以在下拉框里自己改
 window.ensureGoal=function(){
+  if(pid==="yueyue"&&!S.g75){S.goal=75;S.g75=1;}
   if(isPath()){if(!S.goal||S.goal<15) S.goal=25;}
   else if(!S.goal||S.goal<MIN) S.goal=MIN;
 };
 
+// ===== 特权：前一天达标且正确率超过90%，得1张；今天做到一半以后可以用，1张抵25题；可以累积，不会过期 =====
+const VQ=25;
+function vouchCheck(){
+  if(pid!=="yueyue"||!S||!S.days) return;
+  const t=today();
+  let k=S.vLast?addDays(S.vLast,1):addDays(t,-1);
+  if(S.start&&k<S.start) k=S.start;
+  let got=0,n=0;
+  while(k<t&&n<60){
+    const x=dayStat(S,k);
+    if(x.c>0&&x.c+x.b>=x.g&&x.p>0.9) got++;
+    S.vLast=k; k=addDays(k,1); n++;
+  }
+  if(got){S.vouch=(S.vouch||0)+got;S.vGot=t;}
+  if(n) save();
+}
+function vouchState(d,t){
+  const x=dayStat(d,t),half=Math.ceil(x.g/2),left=x.g-x.c-x.b,n=d.vouch||0;
+  return {x,half,left,n,can:n>0&&x.c>=half&&left>0};
+}
+function useVouch(){
+  const t=today(),v=vouchState(S,t);
+  if(!v.can) return;
+  S.vouch--;
+  S.vouchUsed=S.vouchUsed||{};
+
+  S.vouchUsed[t]=(S.vouchUsed[t]||0)+VQ;
+  save(); renderAll();
+  if(typeof renderPK==="function") renderPK();
+}
+
+// b：用特权抵掉的题数（只算达标，不算正确率）
 window.dayStat=function(d,k){
-  const c=d.days[k]||0,ok=(d.daysOk||{})[k]||0;
-  return {c,ok,p:c?ok/c:0,g:d.goal||MIN};
+  const c=(d.days||{})[k]||0,ok=(d.daysOk||{})[k]||0,b=(d.vouchUsed||{})[k]||0;
+  return {c,ok,b,p:c?ok/c:0,g:d.goal||MIN};
 };
 window.judge=function(a,b){
-  const qa=a.c>=(a.g||MIN),qb=b.c>=(b.g||MIN);
+  const qa=a.c+(a.b||0)>=(a.g||MIN),qb=b.c+(b.b||0)>=(b.g||MIN);
   if(qa&&qb){
     if(a.p!==b.p) return {w:a.p>b.p?0:1};
     if(a.c!==b.c) return {w:a.c>b.c?0:1};
@@ -488,29 +522,39 @@ window.statusText=function(d,k){
   if(k<d.start) return {txt:"—",cls:""};
   const x=dayStat(d,k);
   if(x.c===0) return {txt:"😴 "+lazyMsg(lazyDays(d,k)),cls:"lazy"};
-  if(x.c<x.g) return {txt:`${pct(x)}%（${x.c}/${x.g}题）· 未达标`,cls:"miss"};
-  return {txt:`${pct(x)}%（${x.c}题）`,cls:"okd"};
+  if(x.c+x.b<x.g) return {txt:`${pct(x)}%（${x.c}/${x.g}题）· 未达标`,cls:"miss"};
+  return {txt:`${pct(x)}%（${x.c}题${x.b?"＋特权"+x.b+"题":""}）`,cls:"okd"};
 };
 
-
 window.renderPK=function(){
+  vouchCheck();
   const t=today(),y=addDays(t,-1);
-  const D=PROFILES.map(p=>getData(p.id));
+
+  const D=PROFILES.map(p=>(p.id===pid&&S&&S.days)?S:getData(p.id));
   const first=D.map(d=>d.start).sort()[0];
   const now=D.map(d=>dayStat(d,t));
   const jn=judge(now[0],now[1]);
   let h=`<h3 style="margin-top:0">今日PK（${md(t)}）· 比正确率</h3>
     <div class="muted">每个人完成自己的每日目标就算达标（${esc(PROFILES[0].name)} ${now[0].g} 题，${esc(PROFILES[1].name)} ${now[1].g} 题），达标的人比正确率。每天晚上12点出结果。</div>`;
   now.forEach((x,i)=>{
-    const d=D[i],lz=y>=d.start?lazyDays(d,y):0;
+    const d=D[i],lz=y>=d.start?lazyDays(d,y):0,tot=x.c+x.b;
     let st;
     if(x.c===0) st=lz>0?`今天还没开始 · 已经连续偷懒 ${lz} 天了，快回来！`:"今天还没开始";
-    else if(x.c<x.g) st=`还差 ${x.g-x.c} 题达标`;
-    else st="已达标 ✓";
+    else if(tot<x.g) st=`还差 ${x.g-tot} 题达标`;
+    else st=x.b?`已达标 ✓（用特权抵了 ${x.b} 题）`:"已达标 ✓";
+    // 特权（只有月月有，只能自己用）
+    let vh="";
+    if(PROFILES[i].id==="yueyue"){
+      const v=vouchState(d,t),mine=PROFILES[i].id===pid;
+      if(d.vGot===t) vh+=`<div class="celebrate">🎫 昨天达标而且正确率超过 90%，获得新特权！</div>`;
+      if(mine&&v.can) vh+=`<div class="btns"><button class="btn" onclick="useVouch()">🎫 使用特权（抵 ${VQ} 题）· 还有 ${v.n} 张</button></div>`;
+      else if(v.n&&v.left>0&&x.c<v.half) vh+=`<div class="muted">🎫 特权 ${v.n} 张（今天做到 ${v.half} 题后可以使用）</div>`;
+      else if(v.n) vh+=`<div class="muted">🎫 特权 ${v.n} 张</div>`;
+    }
     h+=`<div class="pkrow">
-      <div class="pkname"><span>${jn.w===i?'<span class="crown">♛ </span>':""}${esc(PROFILES[i].name)}</span><span>${x.c}/${x.g} 题 · 正确率 ${x.c?pct(x)+"%":"—"}</span></div>
-      <div class="pkbar"><div class="p${i}" style="width:${Math.min(100,x.c/x.g*100)}%"></div></div>
-      <div class="muted">${st}</div></div>`;
+      <div class="pkname"><span>${jn.w===i?'<span class="crown">♛ </span>':""}${esc(PROFILES[i].name)}</span><span>${x.c}${x.b?"＋"+x.b:""}/${x.g} 题 · 正确率 ${x.c?pct(x)+"%":"—"}</span></div>
+      <div class="pkbar"><div class="p${i}" style="width:${Math.min(100,tot/x.g*100)}%"></div></div>
+      <div class="muted">${st}</div>${vh}</div>`;
   });
   let msg;
   if(now[0].c===0&&now[1].c===0) msg="今天的PK还没开始，谁先来？";
@@ -518,6 +562,7 @@ window.renderPK=function(){
   else if(jn.w===-1) msg="两个人正确率和题数都一样，平手！";
   else msg=`${esc(PROFILES[jn.w].name)} 暂时领先！`;
   h+=`<div class="pkmsg">${msg}</div>`;
+
   if(y>=first){
     const ys=D.map(d=>dayStat(d,y)),jy=judge(ys[0],ys[1]);
     h+=`<div class="yest"><b>昨日结果（${md(y)}）：</b>${jy.w>=0?"♛ "+esc(PROFILES[jy.w].name)+" 获胜！":jy.none?"两个人都没达标，无人获胜。":"平局！"}`+
@@ -525,7 +570,6 @@ window.renderPK=function(){
   }
   const wins=[0,0,0],rows=[];
   let k=first,guard=0;
-
   while(k<t&&guard<400){
     const s=D.map(d=>dayStat(d,k)),r=judge(s[0],s[1]);
     if(r.w>=0) wins[r.w]++; else if(!r.none) wins[2]++;
@@ -545,13 +589,14 @@ window.renderPK=function(){
   if(typeof renderTravel==="function") renderTravel();
 };
 
+
 const _renderDashBeforePath=window.renderDash;
 window.renderDash=function(){
   _renderDashBeforePath();
   const p=isPath();
   if(p){
     const sel=document.querySelector('#dash select[onchange^="setGoal"]');
-    if(sel) sel.innerHTML=[15,20,25,30,40,50].map(x=>`<option value="${x}" ${x===S.goal?"selected":""}>${x}题</option>`).join("");
+      if(sel) sel.innerHTML=[15,20,25,30,40,50,60,75,100].map(x=>`<option value="${x}" ${x===S.goal?"selected":""}>${x}题</option>`).join("");
   }
   let h=`<div class="lmode"><span>学习模式：</span>
     <select onchange="setLMode(this.value)">
