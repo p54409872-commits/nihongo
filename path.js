@@ -544,7 +544,7 @@ window.renderPK=function(){
     else st=x.b?`已达标 ✓（用特权抵了 ${x.b} 题）`:"已达标 ✓";
     // 特权（只有月月有，只能自己用）
     let vh="";
-    if(PROFILES[i].id==="yueyue"){
+    if(PROFILES[i].id==="yueyue"||(d.vouch||0)>0){
       const v=vouchState(d,t),mine=PROFILES[i].id===pid;
       if(d.vGot===t) vh+=`<div class="celebrate">🎫 昨天达标而且正确率超过 90%，获得新特权！</div>`;
       if(mine&&v.can) vh+=`<div class="btns"><button class="btn" onclick="useVouch()">🎫 使用特权（抵 ${VQ} 题）· 还有 ${v.n} 张</button></div>`;
