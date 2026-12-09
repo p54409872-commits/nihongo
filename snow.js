@@ -119,6 +119,7 @@ function SN(P){
 function oSnow(){const O=MONO.other();return O&&O.snow&&O.snow.y===YEAR?O.snow:null;}
 function goalMet(k){
   if(typeof dayStat!=="function"||typeof S!=="object"||!S) return false;
+  if(S.mkd&&S.mkd[k]&&S.mkd[k].done) return true;
   const x=dayStat(S,k);return x.c>0&&x.c+(x.b||0)>=x.g;
 }
 
