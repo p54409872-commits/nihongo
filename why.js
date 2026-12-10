@@ -94,14 +94,183 @@ function simpleWrong(val){
     const f=formOf(verb,[a,b]);
     if(hit(f)) return `你写的「${val}」是「${opName(a)}＋${opName(b)}」，意思是“${zh(f)}”，这个形式本身是对的，但这道题要的是「${t.k}」。`;
   }
+const tw=teWrong(val,verb,t);if(tw) return tw;
   if(typeof specDiag==="function"){
     const sp=specDiag(val,j?steps[j-1]:base(verb),t.op,verb);
     if(sp) return `你写的「${val}」不是正确的日语形式：${sp}`;
   }
   return `你写的「${val}」不是这个动词的标准变形，可能有一个字写错了。`;
 }
-
-const _chainDetailBeforeWhy=window.chainDetail;
+// ===== 详细解析：一、为什么这样变  二、这个形式表示什么  三、放在一起对比  ＋ 记住重点 =====
+const IROW={う:"い",く:"き",ぐ:"ぎ",す:"し",つ:"ち",ぬ:"に",ぶ:"び",む:"み",る:"り"};
+const AROW={う:"わ",く:"か",ぐ:"が",す:"さ",つ:"た",ぬ:"な",ぶ:"ば",む:"ま",る:"ら"};
+const EROW={う:"え",く:"け",ぐ:"げ",す:"せ",つ:"て",ぬ:"ね",ぶ:"べ",む:"め",る:"れ"};
+const OROW={う:"お",く:"こ",ぐ:"ご",す:"そ",つ:"と",ぬ:"の",ぶ:"ぼ",む:"も",る:"ろ"};
+const TE_END={う:"って",つ:"って",る:"って",む:"んで",ぶ:"んで",ぬ:"んで",く:"いて",ぐ:"いで",す:"して"};
+const TE_GRP={"って":"う・つ・る → って","んで":"む・ぶ・ぬ → んで","いて":"く → いて","いで":"ぐ → いで","して":"す → して"};
+function vg(v){if(v.k==="来る"||v.r==="くる") return 3;if(/する$/.test(v.k)) return 3;if(v.t==="i") return 2;return 1;}
+function gname(v){return ["","一类动词（五段）","二类动词（一段）","三类动词（不规则）"][vg(v)];}
+function safeSteps(v,ops){try{const r=run(v,ops);return r&&r.length?r:null;}catch(e){return null;}}
+function teRule(v,ta){
+  const g=vg(v),e=v.k.slice(-1);
+  const T=s=>ta?s.replace(/て/g,"た").replace(/で/g,"だ"):s;
+  if(g===3) return v.k==="来る"?T("来る → 来て（きて），要单独记"):T("する → して");
+  if(g===2) return T("去掉「る」，加「て」");
+  if(v.k==="行く") return T("「行く」是例外：行く → 行って（不是行いて）");
+  const end=TE_END[e];
+  return end?`以「${e}」结尾：${T(TE_GRP[end])}`:(HINT[ta?"ta":"te"]||"");
+}
+function ruleOf(v,op){
+  const g=vg(v),e=v.k.slice(-1);
+  switch(op){
+    case "te": return teRule(v,false);
+    case "ta": return teRule(v,true);
+    case "teiru": return teRule(v,false)+"，再加「いる」";
+    case "masu": return g===1?`把最后的「${e}」变成「${IROW[e]||"い段"}」，再加「ます」`:g===2?"去掉「る」，加「ます」":"する → します，来る → 来ます（きます）";
+    case "nai": return g===1?`把最后的「${e}」变成「${AROW[e]||"あ段"}」，再加「ない」${e==="う"?"（「う」要变成「わ」）":""}`:g===2?"去掉「る」，加「ない」":"する → しない，来る → 来ない（こない）";
+    case "pot": return g===1?`把最后的「${e}」变成「${EROW[e]||"え段"}」，再加「る」`:g===2?"去掉「る」，加「られる」":"する → できる，来る → 来られる（こられる）";
+    case "vol": return g===1?`把最后的「${e}」变成「${OROW[e]||"お段"}」，再加「う」`:g===2?"去掉「る」，加「よう」":"する → しよう，来る → 来よう（こよう）";
+    case "ba": return g===1?`把最后的「${e}」变成「${EROW[e]||"え段"}」，再加「ば」`:g===2?"去掉「る」，加「れば」":"する → すれば，来る → 来れば（くれば）";
+    case "imp": return g===1?`把最后的「${e}」变成「${EROW[e]||"え段"}」`:g===2?"去掉「る」，加「ろ」":"する → しろ，来る → 来い（こい）";
+    case "pas": return g===1?`把最后的「${e}」变成「${AROW[e]||"あ段"}」，再加「れる」`:g===2?"去掉「る」，加「られる」":"する → される，来る → 来られる（こられる）";
+    case "cau": return g===1?`把最后的「${e}」变成「${AROW[e]||"あ段"}」，再加「せる」`:g===2?"去掉「る」，加「させる」":"する → させる，来る → 来させる（こさせる）";
+    case "masen": return "ます → ません";
+    case "mashita": return "ます → ました";
+    case "msd": return "ません → ませんでした";
+    case "mashou": return "ます → ましょう";
+    case "tara": return "た形后面加「ら」";
+    case "adjPast": return "ない → なかった";
+    case "adjBa": return "ない → なければ";
+    case "adjTe": return "ない → なくて";
+  }
+  return HINT[op]||"";
+}
+// 第 2 步以后：前一个形式都以「る」结尾（〜ている、〜られる、〜させる…），按二类动词变
+function stepRule(v,ops,i){
+  const op=ops[i];
+  if(i>0){
+    if(op==="masu") return "去掉最后的「る」，加「ます」";
+    if(op==="nai") return "去掉最后的「る」，加「ない」";
+    if(op==="ta") return "去掉最后的「る」，加「た」";
+    if(op==="te") return "去掉最后的「る」，加「て」";
+  }
+  return ruleOf(v,op);
+}
+// 每个形式表示什么（几种意思＋场景例句）
+const USES={
+  masu:{t:"「〜ます」是礼貌的说法，对长辈、老师、不熟的人用。",u:[["现在或将来要做的事","毎日 日本語を 勉強します。","每天学日语。"],["习惯","毎朝 7時に 起きます。","每天早上 7 点起床。"]]},
+  masen:{t:"「〜ません」是「〜ます」的否定。",u:[["不做","お酒を 飲みません。","我不喝酒。"]]},
+  mashita:{t:"「〜ました」是礼貌的过去。",u:[["已经做了","昨日 映画を 見ました。","昨天看了电影。"]]},
+  msd:{t:"「〜ませんでした」是礼貌的过去否定。",u:[["那时没做","昨日は 学校へ 行きませんでした。","昨天没去学校。"]]},
+  mashou:{t:"「〜ましょう」用来邀请别人一起做。",u:[["一起……吧","いっしょに 帰りましょう。","一起回去吧。"],["主动帮忙（〜ましょうか）","荷物を 持ちましょうか。","我帮你拿行李吧？"]]},
+  te:{t:"て形自己不是完整的句子，主要用来连接后面的内容。",u:[["先……然后……","朝ご飯を 食べて、学校へ 行きます。","吃完早饭去学校。"],["请别人做（〜てください）","ちょっと 待って ください。","请稍等。"]]},
+  teiru:{t:"「〜ている」不能一律翻译成“正在”，要看动词和场景。",u:[["动作正在进行","今 ご飯を 食べて います。","现在正在吃饭。"],["动作的结果一直保持","姉は 結婚して います。","姐姐已经结婚了（现在是已婚）。"],["反复、习惯","毎朝 走って います。","每天早上都跑步。"]]},
+  nai:{t:"「〜ない」是普通的否定，和朋友、家人说。",u:[["不做","今日は 行かない。","今天不去。"],["请别人别做（〜ないでください）","ここで 写真を 撮らないで ください。","请不要在这里拍照。"]]},
+  ta:{t:"「〜た」是普通的过去，和朋友、家人说。",u:[["做了","もう 食べた。","已经吃了。"],["经历（〜たことがある）","富士山に 登った ことが あります。","爬过富士山。"]]},
+  tara:{t:"「〜たら」：如果……／……之后。",u:[["如果","雨が 降ったら、行きません。","如果下雨就不去。"],["……之后（后面可以接请求）","駅に 着いたら、電話して ください。","到车站以后请打电话。"]]},
+  pot:{t:"可能形表示“能、会”。",u:[["能力","漢字が 書けます。","会写汉字。"],["条件允许","ここから 富士山が 見られます。","从这里能看到富士山。"]]},
+  vol:{t:"意向形：和朋友说“……吧”，或者说自己的打算。",u:[["……吧（普通说法）","いっしょに 行こう。","一起去吧。"],["打算（〜ようと思う）","来年 日本へ 行こうと 思って います。","打算明年去日本。"]]},
+  imp:{t:"命令形是很强的命令，平时对人很少用。",u:[["比赛加油、紧急情况","がんばれ！","加油！"],["交通标志","止まれ","停（标志上的字）"]]},
+  ba:{t:"ば形表示“只要……就……”。",u:[["条件","薬を 飲めば、治ります。","吃了药就会好。"],["建议（〜ばいい）","先生に 聞けば いいですよ。","问老师就好了。"]]},
+  pas:{t:"被动形表示“被……”，也能用来尊敬上级。",u:[["被别人做了什么","先生に ほめられました。","被老师表扬了。"],["尊敬","部長は 何時に 来られますか。","部长几点来？"]]},
+  cau:{t:"使役形表示“让、叫别人做”。",u:[["让别人做","母は 子どもに 野菜を 食べさせます。","妈妈让孩子吃蔬菜。"],["请求允许（〜させてください）","ここで 休ませて ください。","请让我在这里休息一下。"]]},
+  cp:{t:"使役被动形表示“被逼着做（自己不想做）”。",u:[["被迫","部長に お酒を 飲まされました。","被部长逼着喝了酒。"]]},
+  adjBa:{t:"「〜なければ」常用在「〜なければなりません」。",u:[["必须","明日 早く 起きなければ なりません。","明天必须早起。"]]},
+  adjTe:{t:"「〜なくて」有两个常见用法。",u:[["不必（〜なくてもいい）","明日は 来なくても いいです。","明天不用来。"],["因为没……","バスが 来なくて、遅れました。","公交车没来，所以迟到了。"]]},
+  adjPast:{t:"「〜なかった」是普通的过去否定。",u:[["那时没做","昨日は 何も 食べなかった。","昨天什么都没吃。"]]}
+};
+function usesOps(pre){
+  const out=[];
+  for(let i=pre.length-1;i>=0;i--) if(USES[pre[i]]&&out.indexOf(pre[i])<0) out.push(pre[i]);
+  return out.filter(o=>o!=="masu"||out.length===1).slice(0,2);
+}
+// 对比表（闯关模式只列已经学过的形式）
+const CMP=[["masu"],["masu","masen"],["masu","mashita"],["masu","masen","msd"],["te"],["teiru"],["teiru","masu"],["nai"],["ta"],["pot"],["vol"],["ba"],["pas"],["cau"]];
+function learnedOps(){
+  try{
+    if(typeof isPath==="function"&&isPath()&&typeof PATH!=="undefined"&&typeof curItem==="function"){
+      const s=new Set();PATH.slice(0,curItem()+1).forEach(p=>p.tpl.forEach(t=>t.forEach(o=>s.add(o))));return s;
+    }
+  }catch(e){}
+  return null;
+}
+document.head.insertAdjacentHTML("beforeend",`<style>
+.xp{line-height:1.8}
+.xp h4{margin:16px 0 6px;font-size:16px}
+.xp-flow{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:#fafaf7;margin:6px 0}
+.xp-f{font-size:17px}
+.xp-f.on b{color:var(--accent)}
+.xp-arr{font-size:13px;color:#888;margin:2px 0}
+.xp-tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+.xp-tbl th,.xp-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.xp-tbl tr.on td{background:#e8f5ee;font-weight:bold}
+.xp-use{margin:8px 0;padding:6px 10px;border-left:3px solid var(--accent);background:#fff}
+.xp-use .ja{font-size:16px}
+.xp-key{background:#fff8e1;border-radius:10px;padding:8px 12px;margin-top:12px}
+</style>`);
+function explainHtml(){
+  const v=chain.verb,ops=chain.ops,steps=chain.steps,pre=ops.slice(0,j+1),t=steps[j],e=v.k.slice(-1);
+  let h=`<div class="xp">`;
+  // 一、为什么这样变
+  h+=`<h4>一、为什么「${esc(v.k)}」变成「${esc(t.k)}」？</h4>`;
+  h+=`<div>「${esc(v.k)}」是${gname(v)}${vg(v)===1?`，以「${esc(e)}」结尾`:""}。</div>`;
+  h+=`<div class="xp-flow"><div class="xp-f"><b>${esc(v.k)}</b>${v.r&&v.r!==v.k?`（${esc(v.r)}）`:""}　<span class="muted">${esc(v.zh||"")}</span></div>`;
+  steps.slice(0,j+1).forEach((s,i)=>{
+    h+=`<div class="xp-arr">↓ ${esc(stepRule(v,ops,i))}</div><div class="xp-f${i===j?" on":""}"><b>${esc(s.k)}</b>${s.r&&s.r!==s.k?`（${esc(s.r)}）`:""}　<span class="muted">${esc(zh(s))}</span></div>`;
+  });
+  h+=`</div>`;
+  const g=vg(v);
+  let L=VERBS.filter(x=>x&&x!==v&&x.k&&vg(x)===g&&(g!==1||(x.k.slice(-1)===e&&x.k!=="行く"&&v.k!=="行く")));
+  if(typeof PATH_VERBS!=="undefined") L.sort((a,b)=>(PATH_VERBS.indexOf(b.k)>=0)-(PATH_VERBS.indexOf(a.k)>=0));
+  const rows=[];
+  for(const x of L){if(rows.length>=5) break;const s=safeSteps(x,pre);if(s) rows.push([x,s]);}
+  if(rows.length){
+    h+=`<div>同样规则的动词：</div><table class="xp-tbl"><tr><th>原形</th>${pre.map(o=>`<th>${esc(OPS[o].label)}</th>`).join("")}</tr>`+
+      rows.map(r=>`<tr><td>${esc(r[0].k)}（${esc(r[0].zh||"")}）</td>${r[1].map(s=>`<td>${esc(s.k)}</td>`).join("")}</tr>`).join("")+`</table>`;
+  } else if(v.k==="行く") h+=`<div class="muted">「行く」是一类动词里的例外，要单独记。</div>`;
+  // 二、表示什么
+  const uo=usesOps(pre);
+  uo.forEach((o,n)=>{
+    const U=USES[o];
+    h+=`<h4>${n?"":"二、"}「〜${esc(OPS[o].label)}」表示什么？</h4><div>${esc(U.t)}</div>`+
+      U.u.map((u,k)=>`<div class="xp-use"><b>情景${"①②③④"[k]}：${esc(u[0])}</b><div class="ja">${esc(u[1])}<button class="mini" onclick="speak('${esc(u[1]).replace(/'/g,"")}')">朗读</button></div><div class="muted">${esc(u[2])}</div></div>`).join("");
+  });
+  // 三、放在一起对比
+  const lo=learnedOps();
+  let list=CMP.filter(c=>!lo||c.every(o=>lo.has(o)));
+  if(!list.some(c=>c.join()===pre.join())) list.push(pre);
+  const cr=list.map(c=>{const s=safeSteps(v,c);return s?[c,s[s.length-1]]:null;}).filter(Boolean);
+  if(cr.length>1){
+    h+=`<h4>三、放在一起对比记忆</h4><table class="xp-tbl"><tr><th>日语</th><th>中文</th></tr>`+
+      cr.map(r=>`<tr class="${r[0].join()===pre.join()?"on":""}"><td>${esc(r[1].k)}</td><td>${esc(zh(r[1]))}</td></tr>`).join("")+`</table>`;
+  }
+  // 记住重点
+  h+=`<div class="xp-key"><b>📌 记住重点</b><div>① 这一步的规则：${esc(stepRule(v,ops,j))}</div>`+(uo.length?`<div>② ${esc(USES[uo[0]].t)}</div>`:"")+`</div>`;
+  return h+`</div>`;
+}
+// 答错时：看看是不是用错了て形／た形的规则（比如「返す」写成「返って」）
+function teWrong(val,v,t){
+  if(vg(v)===3) return null;
+  for(const ta of [false,true]){
+    const fk=formOf(v,[ta?"ta":"te"]);if(!fk) continue;
+    for(const kind of ["k","r"]){
+      const b=fk[kind],tk=t[kind],dict=kind==="k"?v.k:v.r;
+      if(!b||!tk||!dict||tk.indexOf(b)!==0) continue;
+      const suf=tk.slice(b.length),stem=dict.slice(0,-1);
+      for(const en of ["って","んで","いて","いで","して","て"]){
+        const end=ta?en.replace("て","た").replace("で","だ"):en;
+        const cand=stem+end+suf;
+        if(cand===val&&cand!==tk){
+          let used=en==="て"?"二类动词：る → て":TE_GRP[en];
+          if(ta) used=used.replace(/て/g,"た").replace(/で/g,"だ");
+          return `你写的「${val}」用的是「${used}」的规则。但「${v.k}」是${gname(v)}，${teRule(v,ta)}，所以是「${b}」→「${tk}」。`;
+        }
+      }
+    }
+  }
+  return null;
+}
+simpleWrong;
 window.chainDetail=function(val,ok){
   let full=_chainDetailBeforeWhy(val,ok);
   try{
@@ -110,7 +279,9 @@ window.chainDetail=function(val,ok){
     full=full.replace(/<div class="diag">[\s\S]*?<\/div>/,"");
     const right=`✅ 正确的「${esc(t.k)}」（${esc(t.r)}）意思是“${esc(zh(t))}”。${SCENE[t.op]?"常用在："+SCENE[t.op]+"。":""}`;
     const simple=`<div class="simple">${ok?"":`<div>❌ ${esc(simpleWrong(val))}</div>`}<div>${right}<button class="mini" onclick="speak(SPK)">朗读</button></div></div>`;
-    return `<div class="row">你的答案：「${esc(val)}」</div>${simple}<details class="more"><summary>查看详细解析（变形路线、规则、自他动词、例句）</summary>${full}</details>`;
+    let xp="";
+    try{xp=explainHtml();}catch(e){console.error(e);}
+    return `<div class="row">你的答案：「${esc(val)}」</div>${simple}<details class="more"><summary>📖 查看详细解析（为什么这样变、表示什么、对比记忆）</summary>${xp}<details class="more"><summary>更多：变形路线、自他动词、例句</summary>${full}</details></details>`;
   }catch(e){
     console.error(e);
     return full;
