@@ -270,7 +270,6 @@ function teWrong(val,v,t){
   }
   return null;
 }
-simpleWrong;
 const _chainDetailBeforeWhy=window.chainDetail;
 window.chainDetail=function(val,ok){
   let full=_chainDetailBeforeWhy(val,ok);
