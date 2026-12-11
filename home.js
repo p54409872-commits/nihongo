@@ -1,4 +1,4 @@
-// home.js — 🎯 我的日语表达力：变形图谱＋每天一整套五步练习（可循环，换场景换语法）
+// home.js — 🎯 我的日语表达力：变形图谱＋先学一下（彩色变形演示）＋每天一整套五步练习
 (function(){
 const GR={
  nai_de:{lab:"〜ないでください",m:"请别人不要做",b:"a",l:17},
@@ -30,7 +30,6 @@ const E=[
  {g:"nai_de",sc:"坐车",ja:"電車の 中で 食べないで ください。",zh:"请不要在电车里吃东西。",h:"電車の中で・食べる",v:["食べる","食べないで","たべないで"],ch:"食べる（二类）：去掉る＋ない"},
  {g:"nai_de",sc:"职场",ja:"会議に 遅れないで ください。",zh:"开会请不要迟到。",h:"会議に・遅れる",v:["遅れる","遅れないで","おくれないで"],ch:"遅れる（二类）：去掉る＋ない"},
  {g:"nakereba",sc:"学校",ja:"宿題を しなければ なりません。",zh:"必须做作业。",h:"宿題を・する",v:["する","しなければ","しなければ"],ch:"する→しない→しなければ"},
-
  {g:"nakereba",sc:"职场",ja:"明日 早く 起きなければ なりません。",zh:"明天必须早起。",h:"早く・起きる",v:["起きる","起きなければ","おきなければ"],ch:"起きる（二类）：去掉る＋なければ"},
  {g:"nakereba",sc:"坐车",ja:"次の 駅で 降りなければ なりません。",zh:"必须在下一站下车。",h:"次の駅で・降りる",v:["降りる","降りなければ","おりなければ"],ch:"降りる（二类）：去掉る＋なければ"},
  {g:"nakutemo",sc:"便利店",ja:"袋は 買わなくても いいです。",zh:"袋子不买也行。",h:"袋は・買う",v:["買う","買わなくても","かわなくても"],ch:"買う（一类，う结尾）：う→わ＋なくても"},
@@ -63,7 +62,6 @@ const E=[
  {g:"meirei",sc:"家里",ja:"早く 起きろ！",zh:"快起床！",h:"早く・起きる",v:["起きる","起きろ","おきろ"],ch:"起きる（二类）：去掉る＋ろ"},
  {g:"ikou_c",sc:"和朋友",ja:"いっしょに 行こう。",zh:"一起去吧。",h:"いっしょに・行く",v:["行く","行こう","いこう"],ch:"行く（一类）：く→こ＋う"},
  {g:"ikou_c",sc:"餐厅",ja:"そろそろ 帰ろう。",zh:"差不多该回去了吧。",h:"そろそろ・帰る",v:["帰る","帰ろう","かえろう"],ch:"帰る（一类例外）：る→ろ＋う"},
-
  {g:"ikou_c",sc:"家里",ja:"ご飯を 食べよう。",zh:"吃饭吧。",h:"ご飯を・食べる",v:["食べる","食べよう","たべよう"],ch:"食べる（二类）：去掉る＋よう"},
  {g:"ikou",sc:"和朋友",ja:"週末、 海へ 行こうと 思って います。",zh:"打算周末去海边。",h:"週末・海へ行く",v:["行く","行こう","いこう"],ch:"行く→行こう＋と思っています"},
  {g:"ikou",sc:"学校",ja:"毎日 漢字を 覚えようと 思って います。",zh:"打算每天记汉字。",h:"漢字を・覚える",v:["覚える","覚えよう","おぼえよう"],ch:"覚える（二类）：去掉る＋よう"},
@@ -92,18 +90,108 @@ const E=[
  {g:"juju",sc:"学校",ja:"先生に 本を もらいました。",zh:"我从老师那里收到了书。",h:"先生に・もらう",v:["もらう","もらいました","もらいました"],ch:"我从别人那里收到：もらう（从…用に）",q:["もらう（我收到）","あげる（我给别人）","くれる（别人给我）"]},
  {g:"juju",sc:"职场",ja:"田中さんが 手伝って くれました。",zh:"田中帮了我。",h:"田中さんが・手伝う",v:["手伝う","手伝って","てつだって"],ch:"别人为我做：〜てくれる",q:["〜てくれる（别人帮我）","〜てあげる（我帮别人）","〜てもらう（我请别人帮）"]}
 ];
-const STEP=["","① 想表达什么","② 选什么语法","③ 动词怎么变","④ 组成句子","⑤ 换个场景，自己说"];
+const STEP=["📖 先学一下","① 想表达什么","② 选什么语法","③ 动词怎么变","④ 组成句子","⑤ 换个场景，自己说"];
 
+// ===== 先学一下：彩色变形演示 =====
+const G_NAI=[[["nai"],"","不……"],[["nai"],"でください","请不要……"],[["nai","adjPast"],"","那时没……"],[["nai","adjBa"],"なりません","必须……"]];
+const G_TE=[[["te"],"ください","请……"],[["te"],"もいいですか","可以……吗"],[["nai"],"でください","请不要……"]];
+const DEMO={
+ nai_de:{op:["nai"],lab:"ない形",hk:"nai",mz:z=>"不"+z,grid:G_NAI},
+ nakereba:{op:["nai"],lab:"ない形",hk:"nai",mz:z=>"不"+z,grid:G_NAI},
+ nakutemo:{op:["nai"],lab:"ない形",hk:"nai",mz:z=>"不"+z,grid:G_NAI},
+ ukemi:{op:["pas"],lab:"被动形",hk:"pas",mz:z=>"被（人）"+z,grid:[[["pas","masu"],"","被……（礼貌）"],[["pas","ta"],"","被……了"],[["pas","nai"],"","没被……"]]},
+ shieki:{op:["cau"],lab:"使役形",hk:"cau",mz:z=>"让人"+z,grid:[[["cau","masu"],"","让……（礼貌）"],[["cau","ta"],"","让……了"],[["cau","te"],"ください","请让我……"]]},
+ masu:{op:["masu"],lab:"ます形",hk:"masu",mz:z=>z+"（礼貌）",grid:[[["masu"],"","……"],[["masu","masen"],"","不……"],[["masu","mashita"],"","……了"],[["masu","masen","msd"],"","那时没……"]]},
+ tai:{op:"STEM",suf:"たい",lab:"たい形",hk:"stem",mz:z=>"想"+z,grid:[["STEM","たいです","想……"],["STEM","たくないです","不想……"],["STEM","たかったです","那时想……"],["STEM","たくなかったです","那时不想……"]]},
+ nagara:{op:"STEM",suf:"ながら",lab:"ながら",hk:"stem",mz:z=>"一边"+z,grid:[["STEM","ながら","一边……一边……"],[["masu"],"","……（礼貌）"]]},
+ kanou:{op:["pot"],lab:"可能形",hk:"pot",mz:z=>"能够"+z,grid:[[["pot","masu"],"","能够……"],[["pot","nai"],"","不能……"],[["pot","ta"],"","之前能……／成功做了"],[["pot","nai","adjPast"],"","之前不能……"]]},
+ ba:{op:["ba"],lab:"ば形",hk:"ba",mz:z=>z+"的话",grid:[[["ba"],"","……的话"],[["nai","adjBa"],"","不……的话"],[["ba"],"いいです","……就好了"]]},
+ meirei:{op:["imp"],lab:"命令形",hk:"imp",mz:z=>z+"！",grid:[[["imp"],"","……！（命令）"],["DICT","な","不许……！"]]},
+ ikou_c:{op:["vol"],lab:"意向形",hk:"vol",mz:z=>z+"吧",grid:[[["vol"],"","……吧（朋友之间）"],[["masu","mashou"],"","……吧（礼貌）"]]},
+ ikou:{op:["vol"],lab:"意向形",hk:"vol",mz:z=>z+"吧",grid:[[["vol"],"と思っています","打算……"],[["vol"],"","……吧"]]},
+ tekudasai:{op:["te"],lab:"て形",hk:"te",mz:z=>z+"（连接用）",grid:G_TE},
+ temoii:{op:["te"],lab:"て形",hk:"te",mz:z=>z+"（连接用）",grid:G_TE},
+ teiru:{op:["te"],lab:"て形",hk:"te",mz:z=>z+"（连接用）",grid:[[["te"],"います","正在……／一直……"],[["te"],"いません","没在……／还没……"],[["te"],"いました","那时正在……"]]},
+ takoto:{op:["ta"],lab:"た形",hk:"ta",mz:z=>z+"了",grid:[[["ta"],"ことがあります","……过"],[["ta"],"ことがありません","没……过"],[["ta"],"","……了（普通）"]]},
+ tara:{op:["ta"],lab:"た形",hk:"ta",mz:z=>z+"了",grid:[[["ta","tara"],"","如果……／……之后"],[["nai","adjPast","tara"],"","如果不……"]]}
+};
+const HEAD={nai:["う段 → あ段 ＋ ない","去掉る ＋ ない","する→しない，来る→来ない（こない）"],masu:["う段 → い段 ＋ ます","去掉る ＋ ます","する→します，来る→来ます（きます）"],
+ pot:["う段 → え段 ＋ る","去掉る ＋ られる","する→できる，来る→来られる（こられる）"],ba:["う段 → え段 ＋ ば","去掉る ＋ れば","する→すれば，来る→来れば（くれば）"],
+ imp:["う段 → え段","去掉る ＋ ろ","する→しろ，来る→来い（こい）"],vol:["う段 → お段 ＋ う","去掉る ＋ よう","する→しよう，来る→来よう（こよう）"],
+ pas:["う段 → あ段 ＋ れる","去掉る ＋ られる","する→される，来る→来られる（こられる）"],cau:["う段 → あ段 ＋ せる","去掉る ＋ させる","する→させる，来る→来させる（こさせる）"],
+ te:["音便：く→いて　ぐ→いで　う・つ・る→って　む・ぶ・ぬ→んで　す→して","去掉る ＋ て","する→して，来る→来て（きて）"],
+ ta:["音便：く→いた　ぐ→いだ　う・つ・る→った　む・ぶ・ぬ→んだ　す→した","去掉る ＋ た","する→した，来る→来た（きた）"],
+ stem:["ます形去掉ます（い段）","ます形去掉ます","します→し，来ます→き"]};
+const GNAME=["","一类动词（五段）","二类动词（一段）","三类动词（不规则）"];
+let DMV="";
+function grp(v){if(v.k==="来る"||/する$/.test(v.k)) return 3;if(v.t==="i") return 2;return 1;}
+function runS(v,ops){try{const r=run(v,ops);return r&&r.length?r[r.length-1]:null;}catch(e){return null;}}
+function formOf(v,spec,suf){
+  suf=suf||"";
+  if(spec==="DICT") return {k:v.k+suf,r:(v.r||v.k)+suf};
+  if(spec==="STEM"){const m=runS(v,["masu"]);return m?{k:m.k.replace(/ます$/,"")+suf,r:(m.r||m.k).replace(/ます$/,"")+suf}:null;}
+  const f=runS(v,spec);return f?{k:f.k+suf,r:(f.r||f.k)+suf}:null;
+}
+function demoVerbs(g){
+  if(typeof VERBS==="undefined"||typeof run!=="function") return [];
+  const ks=typeof PATH_VERBS!=="undefined"?PATH_VERBS:VERBS.slice(0,40).map(v=>v.k);
+  const L=ks.map(k=>VERBS.find(v=>v.k===k)).filter(Boolean);
+  const e=P&&E[P.i],ev=e&&VERBS.find(v=>v.k===e.v[0]);
+  if(ev&&L.indexOf(ev)<0) L.unshift(ev);
+  const D=DEMO[g];return L.filter(v=>formOf(v,D.op,D.suf));
+}
+function diff(a,b){let p=0;while(p<a.length&&p<b.length&&a[p]===b[p]) p++;return p;}
+function demoHtml(g){
+  if(g==="jita"){
+    const rows=[["閉まる","閉める","门自己关上","有人把门关上"],["始まる","始める","事情开始了","有人开始做"],["開く","開ける","门开了","有人把门打开"],["消える","消す","灯灭了","有人把灯关掉"],["落ちる","落とす","东西掉了","有人把东西弄掉"]];
+    return `<div class="dm"><div class="dm-rule"><b>自动词用「が」，他动词用「を」</b><div>自动词：东西自己变化　·　他动词：有人动手做</div></div><table class="xp-tbl"><tr><th>自动词（が）</th><th>他动词（を）</th></tr>`+
+      rows.map(r=>{const p=diff(r[0],r[1]);return `<tr><td><b>${hh(r[0].slice(0,p))}<span class="dm-rm">${hh(r[0].slice(p))}</span></b><br><small>${r[2]}</small></td><td><b>${hh(r[1].slice(0,p))}<span class="dm-add">${hh(r[1].slice(p))}</span></b><br><small>${r[3]}</small></td></tr>`;}).join("")+
+      `</table><div class="muted">规律：あ变え自变他（始まる→始める）；う变える自变他（開く→開ける）；す结尾多他动（消す）</div></div>`;
+  }
+  if(g==="juju"){
+    return `<div class="dm"><div class="dm-rule"><b>东西往哪边走？</b><div>看「我」是给的人还是收的人</div></div>
+    <table class="xp-tbl"><tr><th>方向</th><th>用什么</th><th>例子</th></tr>
+    <tr><td>我 <span class="dm-add">→</span> 别人</td><td><b class="dm-add">あげる</b></td><td>友達に 本を あげます</td></tr>
+    <tr><td>别人 <span class="dm-ch">→</span> 我</td><td><b class="dm-ch">くれる</b></td><td>母が 本を くれます</td></tr>
+    <tr><td>我 <span class="dm-rm">←</span> 别人（从…用に）</td><td><b class="dm-rm">もらう</b></td><td>先生に 本を もらいます</td></tr></table>
+    <div class="muted">帮忙也一样：〜てあげる（我帮别人）、〜てくれる（别人帮我）、〜てもらう（我请别人帮）</div></div>`;
+  }
+  const D=DEMO[g];if(!D) return "";
+  const L=demoVerbs(g);if(!L.length) return "";
+  let v=L.find(x=>x.k===DMV)||L[0];DMV=v.k;
+  const t=formOf(v,D.op,D.suf),gp=grp(v),p=diff(v.k,t.k);
+  const rm=v.k.slice(p),tail=t.k.slice(p);
+  const chg=gp===1&&p>0?tail.slice(0,1):"",add=gp===1&&p>0?tail.slice(1):tail;
+  let who;
+  if(gp===3&&p===0) who=`「${v.k}」整个变成「${t.k}」，三类动词要单独记`;
+  else if(chg) who=`把最后的「${rm}」变成「${chg}」${add?`，再加上「${add}」`:""}`;
+  else who=`${rm?`去掉「${rm}」，`:""}加上「${add}」`;
+  const H=HEAD[D.hk]||["","",""];
+  const cell=it=>{const f=formOf(v,it[0],it[1]);if(!f) return "";const q=diff(v.k,f.k);
+    return `<div class="dm-c"><b>${hh(f.k.slice(0,q))}<span class="dm-add">${hh(f.k.slice(q))}</span></b><div>${hh(it[2])}</div></div>`;};
+  return `<div class="dm">
+  <select class="dm-sel">${L.map(x=>`<option value="${hh(x.k)}"${x===v?" selected":""}>${hh(x.k)}（${hh(x.zh||"")}）</option>`).join("")}</select>
+  <div class="dm-pair">
+   <div><small>原形</small><div class="dm-big">${hh(v.k.slice(0,p))}<span class="dm-rm">${hh(rm)}</span></div><small>${hh(v.zh||"")}</small></div>
+   <div class="dm-arr">→</div>
+   <div><small>${D.lab}</small><div class="dm-big">${hh(t.k.slice(0,p))}<span class="dm-ch">${hh(chg)}</span><span class="dm-add">${hh(add)}</span></div><small>${hh(D.mz(v.zh||""))}${t.r&&t.r!==t.k?`　（${hh(t.r)}）`:""}</small></div>
+  </div>
+  <div class="dm-rule"><b>${hh(H[gp-1])}</b><div>${GNAME[gp]}的${D.lab}变化规则</div><div class="dm-who">「${hh(v.k)}」：${hh(who)}</div></div>
+  <div class="dm-grid">${D.grid.map(cell).join("")}</div>
+  <div class="muted" style="font-size:12px">颜色：<span class="dm-rm">蓝</span>＝原来的词尾　<span class="dm-ch">绿</span>＝变了的音　<span class="dm-add">紫</span>＝加上去的</div>
+  </div>`;
+}
+
+// ===== 公共小工具 =====
 function ready(){return typeof setup!=="undefined"&&!setup&&typeof S==="object"&&!!S&&typeof pid==="string";}
 function hh(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");}
-
 function norm(s){return String(s||"").replace(/[\s\u3000。、，,.？?！!「」]/g,"").replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));}
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function rp(a){return a[Math.floor(Math.random()*a.length)];}
 function lim(){try{if(typeof isPath==="function"&&isPath()&&typeof pcfg==="function") return pcfg().lesson||99;}catch(e){}return 99;}
 function avail(g){return GR[g].l<=lim();}
 function todayBr(){return WEEK[new Date(today()+"T00:00:00").getDay()];}
-function day(){const t=today();S.hx=S.hx||{};if(!S.hx[t]) S.hx[t]={n:0,done:{},used:[]};return S.hx[t];}
+function day(){const t=today();S.hx=S.hx||{};if(!S.hx[t]) S.hx[t]={n:0,done:{},used:[],seen:{}};S.hx[t].seen=S.hx[t].seen||{};return S.hx[t];}
 function stat(k,ok){S.hxs=S.hxs||{};const a=S.hxs[k]=S.hxs[k]||[0,0];a[1]++;if(ok) a[0]++;}
 function pct(k){const a=(S.hxs||{})[k];return a&&a[1]?Math.round(a[0]/a[1]*100):0;}
 let FOCUS=null;
@@ -123,13 +211,10 @@ function newRound(){
   const i=rp(fresh.length?fresh:all),e=E[i];
   const t5=rp(all.filter(j=>j!==i));
   let q=e.q;
-  if(!q){
-    const others=shuf(Object.keys(GR).filter(x=>x!==g&&x!=="jita"&&x!=="juju").map(x=>GR[x].lab)).slice(0,2);
-    q=[GR[g].lab].concat(others);
-  }
-  return {i,t5,step:1,errs:[],q:q[0],o2:shuf(q),o4:shuf(e.ja.split(" ")),pk:[],wait:false,fb:"",fin:false};
+  if(!q){const others=shuf(Object.keys(GR).filter(x=>x!==g&&x!=="jita"&&x!=="juju").map(x=>GR[x].lab)).slice(0,2);q=[GR[g].lab].concat(others);}
+  DMV=e.v[0];
+  return {i,t5,step:d.seen[g]?1:0,errs:[],q:q[0],o2:shuf(q),o4:shuf(e.ja.split(" ")),pk:[],wait:false,fb:"",fin:false};
 }
-
 
 document.head.insertAdjacentHTML("beforeend",`<style>
 .hx-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
@@ -158,11 +243,25 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .hx-in{flex:1;min-width:0;font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 .hx-chips span{display:inline-block;margin:3px;padding:3px 10px;border-radius:12px;background:#f1f1ee;font-size:13px}
 .hx-chips span.ok{background:#ebfbee;color:#2b8a3e}
+.dm{margin:8px 0}
+.dm-sel{width:100%;font-size:16px;padding:8px 10px;border:2px solid var(--accent);border-radius:10px;margin-bottom:10px}
+.dm-pair{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;text-align:center}
+.dm-pair small{color:#888}
+.dm-big{font-size:34px;font-weight:bold;letter-spacing:2px}
+.dm-arr{font-size:24px;color:#888}
+.dm-rm{color:#2563eb}.dm-ch{color:#2f9e44}.dm-add{color:#8b5cf6}
+.dm-rule{background:#f5f5f2;border-radius:10px;padding:10px;text-align:center;margin:10px 0}
+.dm-rule b{font-size:18px}
+.dm-who{margin-top:6px;color:#333}
+.dm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-bottom:6px}
+.dm-c{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;background:#fff}
+.dm-c b{font-size:18px}.dm-c div{font-size:13px;color:#666}
+.xp-tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+.xp-tbl th,.xp-tbl td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
 </style>`);
 
 function node(g){
   const d=day(),ok=(S.hxg||{})[g]||0,bad=(S.hxm||{})[g]||0;
-
   let c=!avail(g)?"lock":d.done[g]?"done":ok>=3?"master":(ok||bad)?"doing":"";
   if(FOCUS===g) c+=" foc";
   return `<button class="hx-nd ${c}" data-g="${g}">${!avail(g)?"🔒 ":d.done[g]?"✅ ":""}${hh(GR[g].lab)}</button>`;
@@ -187,26 +286,31 @@ function px(){
     <span>③ 怎么变</span><span>${hh(e.ch)}</span><span>④ 组句子</span><span>${hh(e.ja.split(" ").join(" ＋ "))}</span><span>⑤ 换场景</span><span>${hh(t5.ja)}（${hh(t5.sc)}）</span></div>`+
     (P.errs.length?`<div class="ng-h">这轮错在：${hh(P.errs.join("、"))}。这个语法以后会多出。</div>`:`<div class="ok-h">✅ 五步全对！</div>`)+
     `<div class="btns"><button class="btn main" data-a="again">再来一轮（换场景） →</button></div>`;
+  } else if(P.step===0){
+    h+=`<b>${STEP[0]}：${hh(GR[e.g].lab)}</b><div class="muted">${hh(GR[e.g].m)}。先看懂怎么变，再开始练。</div>`+demoHtml(e.g)+
+      `<div class="btns"><button class="btn main" data-a="learned">学会了，开始练习 →</button></div>`;
   } else {
     h+=`<div class="hx-prog">${[1,2,3,4,5].map(i=>`<span class="${i<P.step?"d":i===P.step?"c":""}">${i}</span>`).join("")}</div><b>${STEP[P.step]}</b>`;
     if(P.wait) h+=`<div style="margin-top:8px">${P.fb}</div><div class="btns"><button class="btn main" data-a="next">${P.step===5?"看这一轮总结":"下一步 →"}</button></div>`;
-    else if(P.step===1) h+=`<div class="hx-q">「${hh(e.zh)}」</div><div class="muted">场景：${hh(e.sc)}。先在心里用日语说一遍。</div><div class="btns"><button class="btn main" data-a="next">想好了 →</button></div>`;
+    else if(P.step===1) h+=`<div class="hx-q">「${hh(e.zh)}」</div><div class="muted">场景：${hh(e.sc)}。先在心里用日语说一遍。</div><div class="btns"><button class="btn main" data-a="next">想好了 →</button><button class="btn" data-a="relearn">📖 再看讲解</button></div>`;
     else if(P.step===2) h+=`<div class="muted">想说「${hh(e.zh)}」，用哪个？</div>`+P.o2.map((o,i)=>`<button class="opt" data-a="c2:${i}">${hh(o)}</button>`).join("");
     else if(P.step===3) h+=`<div class="muted">把「${hh(e.v[0])}」变成这句要用的形式</div><div style="display:flex;gap:6px;margin-top:6px"><input class="hx-in" id="hx-i3" autocomplete="off"><button class="btn main" data-a="c3">确定</button></div>`;
     else if(P.step===4){const used=new Set(P.pk);
       h+=`<div class="muted">点词块，排成「${hh(e.zh)}」</div><div class="hx-line">${P.pk.map(i=>hh(P.o4[i])).join(" ")||"&nbsp;"}</div>`+
-
       P.o4.map((w,i)=>used.has(i)?"":`<button class="hx-ch" data-a="p4:${i}">${hh(w)}</button>`).join("")+`<div><button class="mini" data-a="r4">重来</button></div>`;}
     else if(P.step===5) h+=`<div class="muted">同样的语法，换个场景（${hh(t5.sc)}）：</div><div class="hx-q" style="font-size:18px">「${hh(t5.zh)}」</div><div class="muted">提示：${hh(t5.h)}</div><div style="display:flex;gap:6px;margin-top:6px"><input class="hx-in" id="hx-i5" autocomplete="off"><button class="btn main" data-a="c5">确定</button></div>`;
   }
   box.innerHTML=h;
   box.querySelectorAll("[data-a]").forEach(b=>{b.onclick=function(){act(b.dataset.a);};});
+  const sel=box.querySelector(".dm-sel");if(sel) sel.onchange=function(){DMV=sel.value;px();};
   ["hx-i3","hx-i5"].forEach(id=>{const i=document.getElementById(id);if(i){i.focus();i.onkeydown=function(ev){if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();act(id==="hx-i3"?"c3":"c5");}};}});
 }
 function act(a){
   const e=E[P.i],t5=E[P.t5],c=a.split(":")[0],arg=a.split(":")[1];
   const err=s=>{if(P.errs.indexOf(s)<0) P.errs.push(s);};
   const sv=()=>{if(typeof save==="function") save();};
+  if(c==="learned"){day().seen[e.g]=1;P.step=1;sv();return px();}
+  if(c==="relearn"){P.step=0;return px();}
   if(c==="again"){P=newRound();KEY="";return render();}
   if(c==="next"){
     if(P.step===5){
@@ -228,7 +332,6 @@ function act(a){
     P.fb=(ok?`<div class="ok-h">✅ 对！「${hh(e.v[1])}」</div>`:`<div class="ng-h">❌ 正确是「${hh(e.v[1])}」</div>`)+`<div class="muted">规则：${hh(e.ch)}</div>`;
     P.wait=true;sv();return px();
   }
-
   if(c==="p4"){
     P.pk.push(+arg);
     if(P.pk.length===P.o4.length){
@@ -261,7 +364,6 @@ function render(){
   if(key===KEY) return;KEY=key;
   const doneN=gs.filter(g=>d.done[g]).length;
   const st=(name,p,note)=>`<div class="hx-st"><b>${name}</b><div class="hx-bar"><i style="width:${p}%"></i></div><div style="color:#888">${note}</div></div>`;
-
   el.innerHTML=`<h3 style="margin-top:0">🎯 我的日语表达力</h3>
   ${mapHtml()}
   <div class="hx-steps">
