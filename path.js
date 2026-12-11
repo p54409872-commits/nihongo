@@ -568,18 +568,21 @@ window.renderPK=function(){
     h+=`<div class="yest"><b>昨日结果（${md(y)}）：</b>${jy.w>=0?"♛ "+esc(PROFILES[jy.w].name)+" 获胜！":jy.none?"两个人都没达标，无人获胜。":"平局！"}`+
       D.map((d,i)=>`<div>${esc(PROFILES[i].name)}：${statusText(d,y).txt}</div>`).join("")+`</div>`;
   }
+  // 每日战绩：只看最近 7 天
   const wins=[0,0,0],rows=[];
-  let k=first,guard=0;
-  while(k<t&&guard<400){
+  let k=addDays(t,-7);
+  if(k<first) k=first;
+  while(k<t){
     const s=D.map(d=>dayStat(d,k)),r=judge(s[0],s[1]);
     if(r.w>=0) wins[r.w]++; else if(!r.none) wins[2]++;
     rows.push({k,r});
-    k=addDays(k,1); guard++;
+    k=addDays(k,1);
   }
-  h+=`<h3>每日战绩</h3><div class="muted">${esc(PROFILES[0].name)} 胜 ${wins[0]} 场 ｜ ${esc(PROFILES[1].name)} 胜 ${wins[1]} 场 ｜ 平局 ${wins[2]} 场</div>`;
+  const lead=wins[0]===wins[1]?"两个人打平":`${esc(PROFILES[wins[0]>wins[1]?0:1].name)} 领先`;
+  h+=`<h3>每日战绩（最近 7 天）</h3><div class="pkmsg">${esc(PROFILES[0].name)} 胜 <b>${wins[0]}</b> 场 ｜ ${esc(PROFILES[1].name)} 胜 <b>${wins[1]}</b> 场 ｜ 平局 ${wins[2]} 场　·　${lead}</div>`;
   if(rows.length){
     h+=`<table style="margin-top:8px"><tr><th>日期</th><th>${esc(PROFILES[0].name)}</th><th>${esc(PROFILES[1].name)}</th><th>结果</th></tr>`;
-    rows.reverse().slice(0,14).forEach(x=>{
+    rows.reverse().forEach(x=>{
       h+=`<tr><td>${md(x.k)}</td>`+D.map(d=>{const s=statusText(d,x.k);return `<td class="${s.cls}">${s.txt}</td>`;}).join("")+
         `<td>${x.r.w>=0?"♛ "+esc(PROFILES[x.r.w].name):x.r.none?"无人达标":"平局"}</td></tr>`;
     });
