@@ -36,6 +36,9 @@ function run(){
   // 熟练度
   const m=document.getElementById("mastery")||Array.prototype.find.call(document.querySelectorAll(".card"),c=>{const h=c.querySelector("h3, .qhead");return h&&/熟练度/.test(h.textContent);});
   card(m,"mastery");
+    // 打卡记录
+  const cal=document.getElementById("cal")||Array.prototype.find.call(document.querySelectorAll(".card"),c=>{const h=c.querySelector("h3, .qhead");return h&&/打卡记录/.test(h.textContent);});
+  card(cal,"cal");
   // 每日战绩（在今日PK里）
   const pk=document.getElementById("pk");
   if(pk){
