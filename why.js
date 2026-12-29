@@ -280,6 +280,92 @@ function teWrong(val,v,t){
   }
   return null;
 }
+// ===== 拆步骤讲解：每个假名从哪来、错在哪、怎么检查 =====
+document.head.insertAdjacentHTML("beforeend",`<style>
+.sp{background:var(--blue-bg);border-radius:10px;padding:12px 14px;margin:10px 0;line-height:1.9}
+.sp-s{margin:8px 0}
+.sp-w{font-size:19px}
+.sp .c0{color:#1f6fb2;font-weight:bold}
+.sp .c1{color:#1e8449;font-weight:bold}
+.sp .c2{color:#7d3c98;font-weight:bold}
+.sp-t{background:#fff;border-radius:8px;padding:8px 10px;margin-top:8px}
+</style>`);
+const WHY_ROW={masu:IROW,nai:AROW,pas:AROW,cau:AROW,cp:AROW,cpS:AROW,pot:EROW,ba:EROW,imp:EROW,vol:OROW};
+const WHY_MEAN={masu:"礼貌",masen:"礼貌地说“不”",mashita:"礼貌地说“做了”",msd:"礼貌地说“那时没做”",mashou:"“一起…吧”",
+  te:"连接后面的话",ta:"“做了”",teiru:"“正在做”或“一直保持”",nai:"“不”",tara:"“如果…”或“…之后”",ba:"“如果、只要…”",
+  pot:"“能”",pas:"“被…”",cau:"“让…做”",cp:"“被逼着做”",cpS:"“被逼着做”",vol:"“…吧”",imp:"命令",
+  adjPast:"“那时没…”",adjBa:"“如果不…”",adjTe:"“不…也”或“因为没…”"};
+const WHY_DAN=[
+  [IROW,"い段","接「ます」「たい」"],
+  [AROW,"あ段","接「ない」、被动「れる」、使役「せる」"],
+  [EROW,"え段","用于可能形、ば形、命令形"],
+  [OROW,"お段","用于意向形「〜う」"]
+];
+// 比较变形前后：共同部分、去掉的、新出现的
+function whySplit(v,op,i,a,b){
+  let n=0;
+  while(n<a.length&&n<b.length&&a[n]===b[n]) n++;
+  const o={same:a.slice(0,n),cut:a.slice(n),add:b.slice(n),turn:""};
+  const row=WHY_ROW[op];
+  if(row&&(op==="ba"||(i===0&&vg(v)===1))&&o.cut.length===1&&row[o.cut]&&o.add[0]===row[o.cut]){
+    o.turn=o.add[0];o.add=o.add.slice(1);
+  }
+  return o;
+}
+// 指出具体错在哪个假名
+function whyHints(val){
+  const v=chain.verb,ops=chain.ops,t=chain.steps[j],out=[];
+  const x=String(val||"").replace(/[\s。．.]/g,"");
+  if(!x) return out;
+  const row=WHY_ROW[ops[0]],e=v.k.slice(-1);
+  if(vg(v)===1&&row&&row[e]){
+    const stem=[v.k.slice(0,-1),v.r.slice(0,-1)].find(s=>s&&x.indexOf(s)===0);
+    const c=stem?x[stem.length]:"",want=row[e];
+    if(c&&c!==want){
+      const w=WHY_DAN.find(d=>d[0]===row);
+      if(c===e) out.push(`「${c}」还没有变，这里要变成${w[1]}「${want}」。`);
+      else{
+        const d=WHY_DAN.find(d=>d[0][e]===c);
+        if(d) out.push(`「${c}」是${d[1]}，${d[2]}。这里要用${w[1]}「${want}」。`);
+      }
+    }
+  }
+  const prev=j?chain.steps[j-1].k:v.k;
+  if(t.op==="ba"&&/れる$/.test(prev)&&/れば$/.test(x)&&!/れれば$/.test(x))
+    out.push("少了一个「れ」。原来的「れ」要留着，最后的「る」再变成「れ」，所以是「れれば」。");
+  return out;
+}
+function splitHtml(val){
+  const v=chain.verb,ops=chain.ops,steps=chain.steps,t=steps[j];
+  const words=[v.k].concat(steps.slice(0,j+1).map(s=>s.k));
+  let h=`<div class="sp"><b>🧩 一步一步拆开看</b><div class="muted"><span class="c0">蓝＝原来的词尾</span>　<span class="c1">绿＝变来的音</span>　<span class="c2">紫＝加上的</span></div>`;
+  for(let i=0;i<=j;i++){
+    const op=ops[i],a=words[i],b=words[i+1],o=whySplit(v,op,i,a,b);
+    let say;
+    if(i===0&&vg(v)===3&&op!=="ba") say=`不规则动词，要单独记：「${a}」→「${b}」`;
+    else if(o.turn) say=`「${o.cut}」变成「${o.turn}」${o.add?`，再加「${o.add}」`:""}`;
+    else if(o.cut) say=`去掉「${o.cut}」，加「${o.add}」`;
+    else say=`后面直接加「${o.add}」`;
+    h+=`<div class="sp-s"><b>第 ${i+1} 步：${esc(opName(op))}</b>${WHY_MEAN[op]?`<span class="muted">　表示${esc(WHY_MEAN[op])}</span>`:""}
+      <div class="sp-w">${esc(o.same)}<span class="c0">${esc(o.cut)}</span> → ${esc(o.same)}<span class="c1">${esc(o.turn)}</span><span class="c2">${esc(o.add)}</span></div>
+      <div>${esc(say)}。</div>`;
+    if(op==="ba"&&/れる$/.test(a))
+      h+=`<div>💡 两个「れ」不是重复：前一个${i?`来自上一步「${esc(opName(ops[i-1]))}」`:`是「${esc(a)}」里本来就有的`}，后一个是最后的「る」变来的。</div>`;
+    h+=`</div>`;
+  }
+  const hs=whyHints(val);
+  if(hs.length) h+=`<div class="sp-t"><b>👀 看你写的「${esc(val)}」</b>${hs.map(s=>`<div>・${esc(s)}</div>`).join("")}</div>`;
+  h+=`<div class="sp-t"><b>🔍 检查方法</b>`;
+  if(t.op==="ba"&&/る$/.test(words[j])){
+    h+=`<div>把「れば」换回「る」，看剩下的词对不对：${esc(t.k)} → ${esc(words[j])} ✅</div>`;
+    const x=String(val||"").replace(/[\s。．.]/g,"");
+    if(/れば$/.test(x)){
+      const back=x.slice(0,-2)+"る",pr=j?steps[j-1].r:v.r;
+      if(back!==words[j]&&back!==pr) h+=`<div>你写的换回去是「${esc(back)}」，和「${esc(words[j])}」不一样，所以能发现问题。</div>`;
+    }
+  } else h+=`<div>倒着变回去，每一步都要对得上：${words.slice().reverse().map(esc).join(" → ")}</div>`;
+  return h+`</div></div>`;
+}
 const _chainDetailBeforeWhy=window.chainDetail;
 window.chainDetail=function(val,ok){
   let full=_chainDetailBeforeWhy(val,ok);
@@ -288,16 +374,17 @@ window.chainDetail=function(val,ok){
     full=full.replace(/^\s*<div class="row">[\s\S]*?<\/div>\s*<div class="row">[\s\S]*?<\/div>/,"");
     full=full.replace(/<div class="diag">[\s\S]*?<\/div>/,"");
     const right=`✅ 正确的「${esc(t.k)}」（${esc(t.r)}）意思是“${esc(zh(t))}”。${SCENE[t.op]?"常用在："+SCENE[t.op]+"。":""}`;
-    const simple=`<div class="simple">${ok?"":`<div>❌ ${esc(simpleWrong(val))}</div>`}<div>${right}<button class="mini" onclick="speak(SPK)">朗读</button></div></div>`;
-    let xp="";
+    const sw=ok?"":simpleWrong(val).replace("，所以不对","").replace("所以不算对","所以不适合这里");
+    const simple=`<div class="simple">${ok?"":`<div>📝 ${esc(sw)}</div>`}<div>${right}<button class="mini" onclick="speak(SPK)">朗读</button></div></div>`;
+    let sp="",xp="";
+    try{sp=splitHtml(ok?"":val);}catch(e){console.error(e);}
     try{xp=explainHtml();}catch(e){console.error(e);}
-    return `<div class="row">你的答案：「${esc(val)}」</div>${simple}<details class="more"><summary>📖 查看详细解析（为什么这样变、表示什么、对比记忆）</summary>${xp}<details class="more"><summary>更多：变形路线、自他动词、例句</summary>${full}</details></details>`;
+    return `<div class="row">你的答案：「${esc(val)}」</div>${simple}${ok?"":sp}<details class="more"><summary>📖 查看详细解析（为什么这样变、表示什么、对比记忆）</summary>${ok?sp:""}${xp}<details class="more"><summary>更多：变形路线、自他动词、例句</summary>${full}</details></details>`;
   }catch(e){
     console.error(e);
     return full;
   }
 };
-
 async function geminiText(prompt){
   if(typeof ensureKey==="function") await ensureKey();
   if(typeof AIKEY==="undefined"||!AIKEY) return null;
